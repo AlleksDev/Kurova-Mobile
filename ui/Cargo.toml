@@ -1,0 +1,12 @@
+[package]
+name = "kurova-ui"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "kurova-ui"
+path = "main.rs"

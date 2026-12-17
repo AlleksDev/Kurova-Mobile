@@ -1,0 +1,1 @@
+//! home · domain · errors.

@@ -1,0 +1,15 @@
+/target/
+**/target/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.pem
+*.p12
+*.jks
+*.keystore
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

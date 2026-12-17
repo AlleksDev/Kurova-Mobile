@@ -1,0 +1,1 @@
+//! workout · domain · errors.
