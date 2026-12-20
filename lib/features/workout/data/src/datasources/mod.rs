@@ -17,6 +17,9 @@ mod cipher;
 #[derive(serde::Serialize, serde::Deserialize, Default)]
 #[serde(default)]
 struct Settings {
+    plans: Vec<PlanData>,
+    live: PlanData,
+    dark: Option<bool>,
     routine: Vec<String>,
     gym: String,
     rest: u16,
@@ -66,6 +69,9 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
             && option_env!("KUROVA_CLIENT").is_some()
             && option_env!("KUROVA_API").is_some(),
         routine: saved.routine,
+        plans: saved.plans.into_iter().map(Into::into).collect(),
+        live: saved.live.into(),
+        dark: saved.dark,
         gym: saved.gym,
         rest: saved.rest,
         rest_end: saved.rest_end,
@@ -92,6 +98,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
             )
         }
     }
+    book.upgrade();
     let action = match command {
         Request::SignIn => Action::Load,
         Request::SignOut => Action::Auto(false),
@@ -106,9 +113,20 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
         drop(db);
         return journal(path, key, r#"[0,"Load"]"#);
     }
+    let cancel = matches!(action, Action::Cancel)
+        .then(|| book.active().map(|s| s.id.clone()))
+        .flatten();
     let update = matches!(
         action,
-        Action::Start | Action::Add(_) | Action::Undo | Action::Finish
+        Action::Start
+            | Action::Begin(_)
+            | Action::Record(_)
+            | Action::Complete(_)
+            | Action::Correct(..)
+            | Action::Remove(_)
+            | Action::Add(_)
+            | Action::Undo
+            | Action::Finish
     );
     apply(
         &mut book,
@@ -127,7 +145,10 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
         )
         .map_err(|_| ERROR)?;
         let saved = Settings {
-            routine: book.routine.clone(),
+            routine: vec![],
+            plans: book.plans.iter().cloned().map(Into::into).collect(),
+            live: book.live.clone().into(),
+            dark: book.dark,
             gym: book.gym.clone(),
             rest: book.rest,
             rest_end: book.rest_end,
@@ -140,6 +161,13 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
             [serde_json::to_string(&saved).map_err(|_| ERROR)?],
         )
         .map_err(|_| ERROR)?;
+        if let Some(id) = cancel {
+            tx.execute(
+                "DELETE FROM sessions WHERE id=? AND json_extract(record,'$.finished') IS NULL",
+                [id],
+            )
+            .map_err(|_| ERROR)?;
+        }
         if update {
             let s = book.sessions.last().ok_or(ERROR)?;
             tx.execute("INSERT INTO sessions(id,record) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET record=excluded.record",params![s.id,serde_json::to_string(&Record::from(s)).map_err(|_|ERROR)?]).map_err(|_|ERROR)?;
@@ -204,6 +232,7 @@ fn backup_roundtrip() {
         serde_json::from_str(&journal(&restored, &"12".repeat(32), r#"[0,"Backup"]"#).unwrap())
             .unwrap();
     assert_eq!(recovered.sessions.len(), 1);
+    assert_eq!(recovered.sessions[0].paused_ms, Some(0));
     assert_eq!(recovered.sessions[0].id, book.sessions[0].id);
     let local = cipher::open(&path, &"ab".repeat(32)).unwrap();
     assert_eq!(
@@ -214,5 +243,38 @@ fn backup_roundtrip() {
     );
     drop(local);
     std::fs::remove_file(restored).unwrap();
+    std::fs::remove_file(path).unwrap();
+}
+#[test]
+fn plan_roundtrip() {
+    let path = std::env::temp_dir().join(format!("{}.sqlite", Uuid::now_v7()));
+    let key = "ab".repeat(32);
+    let b = Book::default();
+    let plan = Plan {
+        name: "Pierna".into(),
+        days: 2,
+        items: vec![b.target("Sentadilla")],
+        ..Default::default()
+    };
+    let send = |v: u64, a: Action| -> Book {
+        let input = serde_json::to_string(&(v, Request::from(a))).unwrap();
+        serde_json::from_str::<Snapshot>(&journal(&path, &key, &input).unwrap())
+            .unwrap()
+            .into()
+    };
+    let key_id = send(0, Action::SavePlan(plan)).plans[0].id.clone();
+    send(1, Action::Begin(key_id.clone()));
+    send(2, Action::Cancel);
+    assert!(send(0, Action::Load).active().is_none());
+    send(3, Action::Begin(key_id));
+    send(4, Action::Complete("Sentadilla".into()));
+    send(5, Action::Theme(Some(true)));
+    send(6, Action::Finish);
+    let b = send(0, Action::Load);
+    assert_eq!(b.dark, Some(true));
+    assert_eq!(b.plans[0].days, 2);
+    assert_eq!(b.sessions.len(), 1);
+    assert_eq!(b.sessions[0].sets.len(), 3);
+    assert_eq!(b.sessions[0].routine.as_deref(), Some("Pierna"));
     std::fs::remove_file(path).unwrap();
 }

@@ -32,7 +32,16 @@ pub enum Request {
     Add(Row),
     Finish,
     Rest(u16),
-    Routine(Vec<String>),
+    Theme(Option<bool>),
+    SavePlan(PlanData),
+    DeletePlan(String),
+    Begin(String),
+    Live(PlanData),
+    Record(TargetData),
+    Complete(String),
+    Correct(usize, Row),
+    Remove(usize),
+    Cancel,
     Gym(String),
     Pause,
     Resume,
@@ -52,7 +61,16 @@ impl From<Request> for Action {
             Request::Add(row) => Self::Add(row.into()),
             Request::Finish => Self::Finish,
             Request::Rest(v) => Self::Rest(v),
-            Request::Routine(v) => Self::Routine(v),
+            Request::Theme(v) => Self::Theme(v),
+            Request::SavePlan(v) => Self::SavePlan(v.into()),
+            Request::DeletePlan(v) => Self::DeletePlan(v),
+            Request::Begin(v) => Self::Begin(v),
+            Request::Live(v) => Self::Live(v.into()),
+            Request::Record(v) => Self::Record(v.into()),
+            Request::Complete(v) => Self::Complete(v),
+            Request::Remove(v) => Self::Remove(v),
+            Request::Cancel => Self::Cancel,
+            Request::Correct(i, r) => Self::Correct(i, r.into()),
             Request::Gym(v) => Self::Gym(v),
             Request::Pause => Self::Pause,
             Request::Resume => Self::Resume,
@@ -74,7 +92,16 @@ impl From<Action> for Request {
             Action::Add(row) => Self::Add((&row).into()),
             Action::Finish => Self::Finish,
             Action::Rest(v) => Self::Rest(v),
-            Action::Routine(v) => Self::Routine(v),
+            Action::Theme(v) => Self::Theme(v),
+            Action::SavePlan(v) => Self::SavePlan(v.into()),
+            Action::DeletePlan(v) => Self::DeletePlan(v),
+            Action::Begin(v) => Self::Begin(v),
+            Action::Live(v) => Self::Live(v.into()),
+            Action::Record(v) => Self::Record(v.into()),
+            Action::Complete(v) => Self::Complete(v),
+            Action::Remove(v) => Self::Remove(v),
+            Action::Cancel => Self::Cancel,
+            Action::Correct(i, r) => Self::Correct(i, (&r).into()),
             Action::Gym(v) => Self::Gym(v),
             Action::Pause => Self::Pause,
             Action::Resume => Self::Resume,
@@ -93,6 +120,10 @@ pub struct Record {
     pub started: i64,
     pub finished: Option<i64>,
     pub sets: Vec<Row>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub routine: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused_ms: Option<i64>,
 }
 impl From<&Session> for Record {
     fn from(s: &Session) -> Self {
@@ -100,6 +131,8 @@ impl From<&Session> for Record {
             id: s.id.clone(),
             started: s.started,
             finished: s.finished,
+            routine: s.routine.clone(),
+            paused_ms: s.paused_ms,
             sets: s.sets.iter().map(Row::from).collect(),
         }
     }
@@ -110,12 +143,20 @@ impl From<Record> for Session {
             id: s.id,
             started: s.started,
             finished: s.finished,
+            routine: s.routine.clone(),
+            paused_ms: s.paused_ms,
             sets: s.sets.into_iter().map(Set::from).collect(),
         }
     }
 }
 #[derive(Serialize, Deserialize)]
 pub struct Snapshot {
+    #[serde(default)]
+    pub plans: Vec<PlanData>,
+    #[serde(default)]
+    pub live: PlanData,
+    #[serde(default)]
+    pub dark: Option<bool>,
     #[serde(default)]
     pub login_available: bool,
     #[serde(default)]
@@ -139,7 +180,10 @@ pub struct Snapshot {
 }
 impl From<Snapshot> for Book {
     fn from(s: Snapshot) -> Self {
-        Self {
+        let mut book = Self {
+            plans: s.plans.into_iter().map(Into::into).collect(),
+            live: s.live.into(),
+            dark: s.dark,
             login_available: s.login_available,
             routine: s.routine,
             gym: s.gym,
@@ -152,12 +196,17 @@ impl From<Snapshot> for Book {
             pounds: s.pounds,
             sessions: s.sessions.into_iter().map(Session::from).collect(),
             destination: s.destination,
-        }
+        };
+        book.upgrade();
+        book
     }
 }
 pub fn encode(b: &Book) -> Result<String> {
     serde_json::to_string(&Snapshot {
         login_available: b.login_available,
+        plans: b.plans.iter().cloned().map(Into::into).collect(),
+        live: b.live.clone().into(),
+        dark: b.dark,
         routine: b.routine.clone(),
         gym: b.gym.clone(),
         rest: b.rest,
@@ -171,4 +220,61 @@ pub fn encode(b: &Book) -> Result<String> {
         destination: b.destination.clone(),
     })
     .map_err(|_| "No se pudo preparar la sesión.")
+}
+#[derive(Serialize, Deserialize, Default)]
+pub struct PlanData {
+    id: String,
+    name: String,
+    days: u8,
+    items: Vec<TargetData>,
+}
+#[derive(Serialize, Deserialize)]
+pub struct TargetData {
+    exercise: String,
+    grams: u32,
+    reps: u16,
+    series: u16,
+    rest: u16,
+}
+impl From<Plan> for PlanData {
+    fn from(v: Plan) -> Self {
+        Self {
+            id: v.id,
+            name: v.name,
+            days: v.days,
+            items: v.items.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+impl From<PlanData> for Plan {
+    fn from(v: PlanData) -> Self {
+        Self {
+            id: v.id,
+            name: v.name,
+            days: v.days,
+            items: v.items.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+impl From<Target> for TargetData {
+    fn from(v: Target) -> Self {
+        Self {
+            exercise: v.exercise,
+            grams: v.grams,
+            reps: v.reps,
+            series: v.series,
+            rest: v.rest,
+        }
+    }
+}
+impl From<TargetData> for Target {
+    fn from(v: TargetData) -> Self {
+        Self {
+            exercise: v.exercise,
+            grams: v.grams,
+            reps: v.reps,
+            series: v.series,
+            rest: v.rest,
+        }
+    }
 }

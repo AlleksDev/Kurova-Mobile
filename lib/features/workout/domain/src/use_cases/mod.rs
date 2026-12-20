@@ -22,12 +22,102 @@ pub fn apply(
     }
     let active = book.active().is_some();
     match action {
-        Action::Start if !active => book.sessions.push(Session {
-            id: id(),
-            started: now,
-            finished: None,
-            sets: vec![],
-        }),
+        Action::Start | Action::Begin(_) if !active => {
+            book.live = if let Action::Begin(ref key) = action {
+                book.plans
+                    .iter()
+                    .find(|p| p.id == *key)
+                    .ok_or("Rutina no disponible.")?
+                    .clone()
+            } else {
+                Plan::default()
+            };
+            book.sessions.push(Session {
+                id: id(),
+                started: now,
+                finished: None,
+                sets: vec![],
+                routine: (!book.live.id.is_empty()).then(|| book.live.title()),
+                paused_ms: None,
+            });
+        }
+        Action::Theme(dark) => book.dark = dark,
+        Action::SavePlan(mut p) if p.valid() => {
+            p.name = p.name.trim().into();
+            if p.id.is_empty() {
+                p.id = id();
+                book.plans.push(p)
+            } else {
+                let i = book
+                    .plans
+                    .iter()
+                    .position(|old| old.id == p.id)
+                    .ok_or("Rutina no disponible.")?;
+                book.plans[i] = p
+            }
+        }
+        Action::DeletePlan(key) => {
+            let i = book
+                .plans
+                .iter()
+                .position(|p| p.id == key)
+                .ok_or("Rutina no disponible.")?;
+            book.plans.remove(i);
+        }
+        Action::Live(p) if active && p.valid() && p.id == book.live.id => {
+            book.live = p;
+        }
+        Action::Cancel if active && book.active().unwrap().sets.is_empty() => {
+            book.sessions.pop();
+            book.live = Plan::default();
+            book.pause_ms = 0;
+            book.paused = 0;
+            book.rest_end = 0;
+        }
+        Action::Correct(i, row)
+            if active && row.grams <= 1000000 && (1..=999).contains(&row.reps) =>
+        {
+            let r = book
+                .sessions
+                .last_mut()
+                .unwrap()
+                .sets
+                .get_mut(i)
+                .filter(|old| old.exercise == row.exercise)
+                .ok_or("Serie no disponible.")?;
+            *r = row;
+        }
+        Action::Remove(i) if active && i < book.active().unwrap().sets.len() => {
+            book.sessions.last_mut().unwrap().sets.remove(i);
+            book.rest_end = 0;
+        }
+        Action::Record(t) if active && book.paused == 0 => {
+            let mut p = book.live.clone();
+            let slot = p
+                .items
+                .iter_mut()
+                .find(|v| v.exercise == t.exercise)
+                .ok_or("Ejercicio no disponible.")?;
+            *slot = t.clone();
+            if !p.valid() {
+                return Err("Revisa los objetivos. Máximo 200 series en total.");
+            }
+            record(book, t.row(), 1, t.rest, now)?;
+            book.live = p;
+        }
+        Action::Complete(name) if active && book.paused == 0 => {
+            let t = book
+                .live
+                .items
+                .iter()
+                .find(|v| v.exercise == name)
+                .ok_or("Ejercicio no disponible.")?;
+            let n = usize::from(t.series).saturating_sub(t.count(book.active().unwrap()));
+            if n == 0 {
+                return Err("Ejercicio ya completado.");
+            }
+            record(book, t.row(), n, t.rest, now)?;
+        }
         Action::Rest(seconds) if seconds <= 600 => {
             book.rest = seconds;
             if book.rest_end > now {
@@ -37,11 +127,6 @@ pub fn apply(
                     now + i64::from(seconds) * 1000
                 }
             }
-        }
-        Action::Routine(names)
-            if names.len() <= 12 && names.iter().all(|name| find("").any(|n| n == name)) =>
-        {
-            book.routine = names
         }
         Action::Gym(name) if name.chars().count() <= 80 && !name.contains(char::is_control) => {
             book.gym = name.trim().into()
@@ -70,16 +155,8 @@ pub fn apply(
             {
                 return Err("Revisa el ejercicio, el peso y las repeticiones.");
             }
-            let session = book.sessions.last_mut().unwrap();
-            if session.sets.len() >= 200 {
-                return Err("La sesión llegó al límite de 200 series.");
-            }
-            session.sets.push(row);
-            book.rest_end = if book.rest == 0 {
-                0
-            } else {
-                now + i64::from(book.rest) * 1000
-            };
+            record(book, row, 1, book.rest, now)?;
+            book.upgrade();
         }
         Action::Finish if active => {
             let s = book.sessions.last_mut().unwrap();
@@ -87,6 +164,14 @@ pub fn apply(
                 return Err("Guarda una serie antes de finalizar.");
             }
             s.finished = Some(now.max(s.started));
+            let paused = book.pause_ms
+                + if book.paused > 0 {
+                    (now - book.paused).max(0)
+                } else {
+                    0
+                };
+            s.paused_ms = Some(paused.min((now - s.started).max(0)));
+            book.live = Plan::default();
             book.paused = 0;
             book.pause_ms = 0;
             book.rest_end = 0;
@@ -144,10 +229,58 @@ fn independent_clocks_and_undo() {
         apply(
             &mut b,
             6,
-            Action::Routine(vec!["Desconocido".into()]),
+            Action::SavePlan(Plan::default()),
             10001,
             String::new
         )
         .is_err()
     );
+}
+fn record(book: &mut Book, row: Set, n: usize, rest: u16, now: i64) -> Result<()> {
+    let session = book.sessions.last_mut().ok_or("Inicia una sesión.")?;
+    if session.sets.len() + n > 200 {
+        return Err("Máximo 200 series por sesión.");
+    }
+    session.sets.extend(std::iter::repeat_n(row, n));
+    book.rest_end = if rest == 0 {
+        0
+    } else {
+        now + i64::from(rest) * 1000
+    };
+    Ok(())
+}
+#[test]
+fn routine_snapshot_survives_edit_and_delete() {
+    let mut b = Book {
+        routine: vec!["Sentadilla".into()],
+        ..Default::default()
+    };
+    b.upgrade();
+    let mut p = Plan {
+        name: "Torso".into(),
+        days: 5,
+        items: vec![b.target("Flexiones")],
+        ..Default::default()
+    };
+    p.items[0].rest = 90;
+    let run = |a, now| apply(&mut b.clone(), 0, a, now, String::new);
+    assert!(run(Action::Begin("missing".into()), 1).is_err());
+    for (i, a) in [
+        Action::SavePlan(p),
+        Action::Begin("new".into()),
+        Action::DeletePlan("new".into()),
+        Action::Complete("Flexiones".into()),
+        Action::Pause,
+        Action::Resume,
+        Action::Finish,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        apply(&mut b, i as u64, a, i as i64 * 1000, || "new".into()).unwrap();
+    }
+    assert_eq!(b.plans.len(), 1);
+    assert_eq!(b.sessions[0].routine.as_deref(), Some("Torso"));
+    assert_eq!(b.sessions[0].paused_ms, Some(1000));
+    assert_eq!(b.sessions[0].sets.len(), 3);
 }

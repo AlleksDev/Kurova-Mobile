@@ -6,6 +6,8 @@ pub struct Set {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Session {
+    pub routine: Option<String>,
+    pub paused_ms: Option<i64>,
     pub id: String,
     pub started: i64,
     pub finished: Option<i64>,
@@ -13,6 +15,9 @@ pub struct Session {
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Book {
+    pub dark: Option<bool>,
+    pub plans: Vec<Plan>,
+    pub live: Plan,
     pub login_available: bool,
     pub routine: Vec<String>,
     pub gym: String,
@@ -46,7 +51,16 @@ pub enum Action {
     Add(Set),
     Finish,
     Rest(u16),
-    Routine(Vec<String>),
+    Theme(Option<bool>),
+    SavePlan(Plan),
+    DeletePlan(String),
+    Begin(String),
+    Live(Plan),
+    Record(Target),
+    Complete(String),
+    Correct(usize, Set),
+    Remove(usize),
+    Cancel,
     Gym(String),
     Pause,
     Resume,
@@ -58,3 +72,104 @@ pub enum Action {
     Backup,
 }
 pub type Result<T> = std::result::Result<T, &'static str>;
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plan {
+    pub id: String,
+    pub name: String,
+    /// Monday is bit zero. Zero means no fixed schedule.
+    pub days: u8,
+    pub items: Vec<Target>,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Target {
+    pub exercise: String,
+    pub grams: u32,
+    pub reps: u16,
+    pub series: u16,
+    pub rest: u16,
+}
+impl Target {
+    pub fn row(&self) -> Set {
+        Set {
+            exercise: self.exercise.clone(),
+            grams: self.grams,
+            reps: self.reps,
+        }
+    }
+    pub fn count(&self, s: &Session) -> usize {
+        s.sets
+            .iter()
+            .filter(|r| r.exercise == self.exercise)
+            .count()
+    }
+}
+impl Book {
+    pub fn target(&self, name: &str) -> Target {
+        let last = self.previous(name);
+        Target {
+            exercise: name.into(),
+            grams: last.map_or(0, |s| s.grams),
+            reps: last.map_or(10, |s| s.reps),
+            series: 3,
+            rest: self.rest,
+        }
+    }
+    pub fn upgrade(&mut self) {
+        if !self.routine.is_empty() && self.plans.is_empty() {
+            self.plans.push(Plan {
+                id: "legacy".into(),
+                items: self.routine.iter().map(|n| self.target(n)).collect(),
+                ..Default::default()
+            });
+        }
+        self.routine.clear();
+        if let Some(s) = self.active()
+            && self.live.items.is_empty()
+        {
+            let mut items = Vec::<Target>::new();
+            for r in &s.sets {
+                if !items.iter().any(|t| t.exercise == r.exercise) {
+                    items.push(self.target(&r.exercise))
+                }
+            }
+            self.live.items = items;
+        }
+    }
+}
+impl Plan {
+    pub fn title(&self) -> String {
+        if !self.name.is_empty() {
+            return self.name.clone();
+        }
+        if self.id.is_empty() {
+            return "Entrenamiento libre".into();
+        }
+        let first = self.items.first().map_or("Rutina", |t| t.exercise.as_str());
+        if self.items.len() > 1 {
+            format!("{first} y {} más", self.items.len() - 1)
+        } else {
+            first.to_owned()
+        }
+    }
+    pub fn valid(&self) -> bool {
+        self.days < 128
+            && self.name.chars().count() <= 60
+            && !self.name.contains(char::is_control)
+            && !self.items.is_empty()
+            && self.items.len() <= 12
+            && self.items.iter().enumerate().all(|(i, t)| {
+                (1..=50).contains(&t.series)
+                    && (1..=999).contains(&t.reps)
+                    && t.grams <= 1000000
+                    && t.rest <= 600
+                    && crate::use_cases::find("").any(|n| n == t.exercise)
+                    && !self.items[..i].iter().any(|a| a.exercise == t.exercise)
+            })
+            && self
+                .items
+                .iter()
+                .map(|t| usize::from(t.series))
+                .sum::<usize>()
+                <= 200
+    }
+}
