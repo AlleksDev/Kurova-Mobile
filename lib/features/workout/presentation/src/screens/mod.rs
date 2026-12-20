@@ -1,6 +1,7 @@
 mod chart;
 mod dashboard;
 mod history;
+mod profile;
 use crate::state::activity::elapsed;
 use history::entry;
 mod detail;
@@ -59,7 +60,7 @@ fn date(ms: i64) -> String {
 }
 fn settings<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
     let count = b.sessions.iter().filter(|s| s.finished.is_some()).count();
-    view! {<h2>"Apariencia"</h2><div class="units">{[(None,"Sistema","Monitor"),(Some(false),"Claro","Sun"),(Some(true),"Oscuro","Moon")].map(|(mode,label,image)|view!{<button aria-pressed=(b.dark==mode).to_string() on:click=move |_|vm.run(Action::Theme(mode))>{icon(image)}{label}</button>})}</div><h2>"Unidad de peso"</h2><div class="units">{[false,true].map(|lb|view!{<button aria-pressed=(lb==b.pounds).to_string() on:click=move |_|vm.run(Action::Unit(lb))>{if lb{"Libras · lb"}else{"Kilogramos · kg"}}</button>})}</div><p>"Puedes cambiarla sin alterar las cargas guardadas."</p>
+    view! {{profile::alias_setting(vm,b)}<h2>"Apariencia"</h2><div class="units">{[(None,"Sistema","Monitor"),(Some(false),"Claro","Sun"),(Some(true),"Oscuro","Moon")].map(|(mode,label,image)|view!{<button aria-pressed=(b.dark==mode).to_string() on:click=move |_|vm.run(Action::Theme(mode))>{icon(image)}{label}</button>})}</div><h2>"Unidad de peso"</h2><div class="units">{[false,true].map(|lb|view!{<button aria-pressed=(lb==b.pounds).to_string() on:click=move |_|vm.run(Action::Unit(lb))>{if lb{"Libras · lb"}else{"Kilogramos · kg"}}</button>})}</div><p>"Puedes cambiarla sin alterar las cargas guardadas."</p>
         {preferences(vm,b)}<article><h2>{if b.destination.is_some(){"Respaldo en la nube"}else{"Perfil de invitado"}}</h2><p>"Tus series se guardan en este dispositivo. Al desinstalar la app puedes perderlas."</p>
         {(b.login_available&&b.destination.is_none()).then(||view!{<button class="primary" on:click=move |_|vm.run(Action::SignIn)>"Iniciar sesión"</button>})}{(b.login_available&&b.destination.is_some()).then(||view!{<button class="link" on:click=move |_|vm.run(Action::SignOut)>"Cerrar sesión"</button>})}{b.destination.clone().map(|url|view!{<p>{format!("Destino del respaldo · {url}")}</p><label class="auto"><input type="checkbox" checked=b.auto disabled=move||vm.syncing.get() on:change=move|e|vm.run(Action::Auto(event_target_checked(&e)))/>"Sincronizar automáticamente"</label><button class="primary" disabled=move||vm.syncing.get() on:click=move |_|if window().confirm_with_message("¿Vincular este perfil, enviar sus sesiones terminadas y recuperar el historial de la cuenta?").unwrap_or(false){vm.run(Action::Backup)}>{format!("Sincronizar ({count})")}</button>})}</article>
     <details><summary>"Créditos de las ilustraciones"{icon("ChevronDown")}</summary><p>"Open Exercise Art / Alex Mollard · SVG originales sin modificar. Contraste adaptado al tema."</p><a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener">"Open Exercise Art"</a>" · "<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">"CC BY-SA 4.0"</a></details>}
@@ -75,7 +76,8 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
     let (title, back) = match page {
         Page::Home => ("Inicio", None),
         Page::Plans => ("Rutinas", None),
-        Page::Settings => ("Ajustes", None),
+        Page::Profile => ("Perfil", None),
+        Page::Settings => ("Ajustes", Some(Page::Profile)),
         Page::History => ("Historial", None),
         Page::Preview => ("Rutina", Some(Page::Plans)),
         Page::Editor => (
@@ -99,7 +101,7 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
     };
     let top = matches!(
         page,
-        Page::Home | Page::Plans | Page::History | Page::Settings | Page::Session
+        Page::Home | Page::Plans | Page::History | Page::Profile | Page::Session
     );
     let go_back = move || {
         if page == Page::Editor {
@@ -155,17 +157,19 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
         Page::Detail => detail::exercise(vm, b).into_any(),
         Page::Session if active => session(vm, b).into_any(),
         Page::History => history::history(vm, b).into_any(),
+        Page::Profile => profile::profile(vm, b).into_any(),
         Page::Settings => settings(vm, b).into_any(),
         _ => start(vm, b).into_any(),
     };
     view!{
 <header>{back.map(|_|view!{<button aria-label="Volver" on:click=move |_|go_back()>{icon("ArrowLeft")}</button>})}<h1>{title}</h1>
 {(page==Page::Home).then(||view!{<small>{date(Date::now() as i64)}</small>})}
+{(page==Page::Profile).then(||view!{<button class="link" on:click=move |_|vm.go(Page::Settings)>{icon("Settings")}"Ajustes"</button>})}
 {(page==Page::Preview).then(||view!{<button class="link" on:click=move |_|vm.go(Page::Editor)>{icon("Pencil")}"Editar"</button>})}
 {(page==Page::Session&&active).then(||view!{<button class="link" on:click=move |_|vm.go(Page::Home)>"Minimizar"{icon("ChevronDown")}</button>})}
 </header>
 <section class="screen">{content}</section>
-{top.then(||view!{<nav>{[(Page::Home,"Inicio","House"),(Page::Plans,"Rutinas","ListChecks"),(Page::Session,"Sesión","Dumbbell"),(Page::History,"Historial","ChartNoAxesCombined"),(Page::Settings,"Ajustes","SlidersHorizontal")].map(|(p,name,glyph)|view!{<button aria-current=if page==p{"page"}else{"false"} class:ongoing=(p==Page::Session&&active) on:click=move |_|vm.go(p)>{icon(glyph)}{name}</button>})}</nav>})}
+{top.then(||view!{<nav>{[(Page::Home,"Inicio","House"),(Page::Plans,"Rutinas","ListChecks"),(Page::Session,"Sesión","Dumbbell"),(Page::History,"Historial","ChartNoAxesCombined"),(Page::Profile,"Perfil","UserRound")].map(|(p,name,glyph)|view!{<button aria-current=if page==p{"page"}else{"false"} class:ongoing=(p==Page::Session&&active) on:click=move |_|vm.go(p)>{icon(glyph)}{name}</button>})}</nav>})}
 }.into_any()
 }
 pub fn mount<R: Repository>(repo: R, picker: fn(RwSignal<String>) -> AnyView) {

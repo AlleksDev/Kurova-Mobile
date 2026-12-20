@@ -140,6 +140,9 @@ pub fn apply(
                 }
             }
         }
+        Action::Alias(name) if name.chars().count() <= 30 && !name.contains(char::is_control) => {
+            book.alias = name.trim().into()
+        }
         Action::Gym(name) if name.chars().count() <= 80 && !name.contains(char::is_control) => {
             book.gym = name.trim().into()
         }

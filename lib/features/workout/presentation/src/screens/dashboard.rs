@@ -23,6 +23,10 @@ pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R>
         12..=18 => "Buenas tardes",
         _ => "Buenas noches",
     };
+    let greeting = match b.alias.split_whitespace().next() {
+        Some(first) => format!("{greeting}, {first}"),
+        None => greeting.to_owned(),
+    };
     let streak = match stats.current {
         1 => "1 día de racha".to_string(),
         n => format!("{n} días de racha"),

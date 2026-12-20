@@ -5,6 +5,7 @@ pub enum Page {
     Home,
     Session,
     History,
+    Profile,
     Settings,
     Plans,
     Editor,

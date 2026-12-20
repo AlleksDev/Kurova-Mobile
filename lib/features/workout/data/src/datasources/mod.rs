@@ -22,6 +22,7 @@ struct Settings {
     dark: Option<bool>,
     notes: std::collections::BTreeMap<String, String>,
     routine: Vec<String>,
+    alias: String,
     gym: String,
     rest: u16,
     rest_end: i64,
@@ -74,6 +75,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
         live: saved.live.into(),
         dark: saved.dark,
         notes: saved.notes,
+        alias: saved.alias,
         gym: saved.gym,
         rest: saved.rest,
         rest_end: saved.rest_end,
@@ -152,6 +154,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
             live: book.live.clone().into(),
             dark: book.dark,
             notes: book.notes.clone(),
+            alias: book.alias.clone(),
             gym: book.gym.clone(),
             rest: book.rest,
             rest_end: book.rest_end,
@@ -276,8 +279,10 @@ fn plan_roundtrip() {
     assert!(started.rest_end > 0);
     send(7, Action::Note("Sentadilla".into(), "Banco 2".into()));
     send(8, Action::Finish);
+    send(9, Action::Alias("  Eva  ".into()));
     let b = send(0, Action::Load);
     assert_eq!(b.dark, Some(true));
+    assert_eq!(b.alias, "Eva");
     assert_eq!(b.notes["Sentadilla"], "Banco 2");
     assert_eq!(b.rest_end, 0);
     assert_eq!(b.plans[0].days, 2);

@@ -342,6 +342,9 @@ impl<R: Repository> Vm<R> {
                             .message
                             .set("Acceso autorizado. Elige si quieres sincronizar."),
                         Action::SignOut => self.message.set("Sesión de cuenta cerrada."),
+                        Action::Alias(_) => {
+                            self.message.set("Nombre guardado en este dispositivo.")
+                        }
                         Action::Gym(_) => self.message.set("Sede guardada en este dispositivo."),
 
                         Action::Undo => self.message.set("Se quitó la última serie."),

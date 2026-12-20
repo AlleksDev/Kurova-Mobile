@@ -44,6 +44,7 @@ pub enum Request {
     Correct(usize, Row),
     Remove(usize),
     Cancel,
+    Alias(String),
     Gym(String),
     Pause,
     Resume,
@@ -75,6 +76,7 @@ impl From<Request> for Action {
             Request::Remove(v) => Self::Remove(v),
             Request::Cancel => Self::Cancel,
             Request::Correct(i, r) => Self::Correct(i, r.into()),
+            Request::Alias(v) => Self::Alias(v),
             Request::Gym(v) => Self::Gym(v),
             Request::Pause => Self::Pause,
             Request::Resume => Self::Resume,
@@ -108,6 +110,7 @@ impl From<Action> for Request {
             Action::Remove(v) => Self::Remove(v),
             Action::Cancel => Self::Cancel,
             Action::Correct(i, r) => Self::Correct(i, (&r).into()),
+            Action::Alias(v) => Self::Alias(v),
             Action::Gym(v) => Self::Gym(v),
             Action::Pause => Self::Pause,
             Action::Resume => Self::Resume,
@@ -170,6 +173,8 @@ pub struct Snapshot {
     #[serde(default)]
     pub routine: Vec<String>,
     #[serde(default)]
+    pub alias: String,
+    #[serde(default)]
     pub gym: String,
     #[serde(default)]
     pub rest: u16,
@@ -195,6 +200,7 @@ impl From<Snapshot> for Book {
             notes: s.notes,
             login_available: s.login_available,
             routine: s.routine,
+            alias: s.alias,
             gym: s.gym,
             rest: s.rest,
             rest_end: s.rest_end,
@@ -218,6 +224,7 @@ pub fn encode(b: &Book) -> Result<String> {
         dark: b.dark,
         notes: b.notes.clone(),
         routine: b.routine.clone(),
+        alias: b.alias.clone(),
         gym: b.gym.clone(),
         rest: b.rest,
         rest_end: b.rest_end,
