@@ -104,7 +104,7 @@ select{appearance:none}
 .fields{margin-bottom:12px}
 .fields label{flex:1;min-width:0}
 .fields input:not([type=checkbox]){font-size:1.1rem}
-.target .fields:first-of-type input{font-size:1.3rem}
+
 .sort{margin:8px 0;flex-wrap:wrap}
 .sort .exercise-row{flex-basis:240px}
 .tools{margin-left:auto}
@@ -116,10 +116,10 @@ select{appearance:none}
 progress{display:block;width:100%;height:4px;border:0;background:var(--line);margin-bottom:14px}
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:var(--accent)}
-.illustration{width:100%;position:relative;background:var(--card);padding:12px}
-.illustration img{width:100%;object-fit:contain;height:clamp(125px,21vh,210px);transition:height .2s}
+.illustration{width:100%;position:relative;padding:8px 30px}
+.illustration img{width:100%;object-fit:contain;height:clamp(132px,20vh,220px);transition:height .2s}
 .illustration.large img{height:min(72vh,520px)}
-.illustration i{position:absolute;right:12px;bottom:12px;color:var(--muted)}
+.illustration i{position:absolute;right:12px;top:10px;color:var(--muted)}
 :root[data-theme=dark] :is(.pose,.illustration img){filter:invert(1)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.pose,.illustration img){filter:invert(1)}}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,620px);background:var(--card);padding:0 2px env(safe-area-inset-bottom);z-index:2}
@@ -156,9 +156,9 @@ header h1:first-child:before{content:"";display:inline-block;height:.86em;width:
 header{min-height:48px;margin-bottom:6px}
 .detail-title{margin:0}
 .illustration{padding:6px}
-.illustration img{height:clamp(84px,17vh,114px)}
+.illustration img{height:clamp(82px,16vh,114px)}
 .clocks{margin:6px 0}
-.target .line{margin:0 0 4px;min-height:34px}
+
 .target .fields{margin-bottom:6px}
 .target input:not([type=checkbox]){margin-top:3px;min-height:44px;padding:7px 10px}
 .target button{margin:8px 0 0;min-height:44px}
@@ -205,8 +205,13 @@ header{min-height:48px;margin-bottom:6px}
  .line{margin-top:12px}
  .period{margin-bottom:4px}
  .trend-title{min-height:28px;margin:10px 0 4px}
- .report{padding:2px 12px 10px}
- .plot{--height:80px}
+ .report{padding:0 12px 8px}
+ nav button{min-height:56px;gap:3px}
+ nav .ongoing:after{top:5px}
+ .period{min-height:44px}
+ .trend-title{padding-bottom:0}
+ .week-total{margin-top:0}
+ .plot{--height:76px}
  .week>div{gap:1px;grid-template-rows:auto auto 14px}
  .segments{margin:0 0 8px;padding:2px}
  .readout div{margin:0 0 12px}
@@ -215,3 +220,66 @@ header{min-height:48px;margin-bottom:6px}
 @media(max-width:365px){.days{gap:3px}.days button{min-height:50px}}
 
 
+/* Set log. The current action and optional planning controls have separate groups. */
+.exercise-focus{background:var(--card);border-radius:var(--panel);padding:0 16px 14px}
+.exercise-focus .clocks{margin:0;padding:0;gap:4px}
+.exercise-focus .clocks i{width:17px;height:17px}
+.exercise-focus .clocks button{gap:5px;font-size:.84rem}
+.exercise-focus .clocks span{font-size:.8rem}
+.detail-title,.target label span,.hints,.adjust,.tune{display:flex;align-items:center;gap:10px}
+.detail-title{justify-content:space-between;margin-top:6px}
+.detail-title h2{margin:4px 0 0;font-size:1.19rem}
+.detail-title small{font-size:.76rem;letter-spacing:.025em;font-weight:700;color:var(--accent)}
+.detail-title .link{flex:none;font-size:.8rem}
+.target{margin-top:22px}
+.target h2{margin:0;font-size:1.05rem}
+.hints{flex-wrap:wrap;gap:6px 14px;margin:6px 0 14px}
+.hints:empty{margin:0 0 12px}
+.hints small{display:flex;align-items:center;gap:5px}
+.hints i,.target label i{width:16px;height:16px}
+.target .fields{gap:12px}
+.target label{background:var(--card);padding:12px 14px;border-radius:var(--panel);cursor:text}
+.target label span{justify-content:space-between;gap:4px;font-size:.83rem;color:var(--muted);font-weight:650}
+.target label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.target label:has([aria-invalid=true]){outline:2px solid var(--danger)}
+.target .fields input:not([type=checkbox]){display:block;background:transparent;padding:0;font-size:1.4rem;line-height:1.3;font-weight:750;margin-top:4px;min-height:32px;outline:none}
+.target .plan-fields input:not([type=checkbox]){font-size:1.15rem}
+.adjust{background:var(--card);border-radius:var(--panel);gap:6px}
+.tune{flex:1;justify-content:flex-start;min-height:50px;padding:8px 12px;gap:8px;text-align:left;font-size:.84rem;font-weight:650}
+.tune i{width:17px;height:17px;color:var(--muted)}
+.tune i:last-child{margin-left:auto}
+.tune[aria-expanded=true] i:last-child{transform:rotate(180deg)}
+.rest-play{min-height:44px;margin-right:4px;color:var(--accent);background:var(--hint)}
+.options{margin-top:10px}
+.options .link,.target>.link{margin:auto}
+.target .primary{min-height:52px;margin:16px 0 0;font-size:1rem}
+.log{margin-bottom:22px}
+.log .row{background:var(--card);padding:4px 8px 4px 14px;border-radius:var(--radius)}
+.log .row span{font-weight:700}
+.extras{margin-top:22px}
+.extras details{margin:8px 0}
+.extras summary>i:first-child{color:var(--muted)}
+textarea{display:block;resize:vertical;background:var(--bg);margin-top:8px;width:100%;border:none;border-radius:var(--radius);color:var(--ink);font:500 1rem/1.4 Manrope,sans-serif;padding:12px;scroll-margin:80px}
+textarea:focus-visible{outline:2px solid var(--accent)}
+#form-error:not(:empty){margin-top:10px}
+@media(max-width:365px){
+ .target .fields{gap:8px}
+ .exercise-focus{padding-inline:12px}
+ .target label{padding:10px}
+ .target label span,.tune,.hints small{font-size:.765rem}
+ .hints{gap:6px}
+ .detail-title h2{font-size:1.04rem}
+ .target label i{width:14px;height:14px}
+ .tune{gap:6px;padding-inline:8px}
+}
+@media(max-height:670px){
+ .exercise-focus{padding-bottom:8px}
+ .detail-title{margin-top:0}
+ .target{margin-top:12px}
+ .hints{margin:4px 0 8px}
+ .target label{padding-block:8px}
+ .target .fields input:not([type=checkbox]){min-height:28px;margin-top:2px;font-size:1.2rem}
+ .target button{margin:0}
+ .target .primary{margin-top:10px;min-height:46px}
+ .extras{margin-top:14px}
+}

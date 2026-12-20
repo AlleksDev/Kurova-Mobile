@@ -33,6 +33,8 @@ pub enum Request {
     Finish,
     Rest(u16),
     Theme(Option<bool>),
+    Note(String, String),
+    StartRest(u16),
     SavePlan(PlanData),
     DeletePlan(String),
     Begin(String),
@@ -62,6 +64,8 @@ impl From<Request> for Action {
             Request::Finish => Self::Finish,
             Request::Rest(v) => Self::Rest(v),
             Request::Theme(v) => Self::Theme(v),
+            Request::Note(k, v) => Self::Note(k, v),
+            Request::StartRest(v) => Self::StartRest(v),
             Request::SavePlan(v) => Self::SavePlan(v.into()),
             Request::DeletePlan(v) => Self::DeletePlan(v),
             Request::Begin(v) => Self::Begin(v),
@@ -93,6 +97,8 @@ impl From<Action> for Request {
             Action::Finish => Self::Finish,
             Action::Rest(v) => Self::Rest(v),
             Action::Theme(v) => Self::Theme(v),
+            Action::Note(k, v) => Self::Note(k, v),
+            Action::StartRest(v) => Self::StartRest(v),
             Action::SavePlan(v) => Self::SavePlan(v.into()),
             Action::DeletePlan(v) => Self::DeletePlan(v),
             Action::Begin(v) => Self::Begin(v),
@@ -158,6 +164,8 @@ pub struct Snapshot {
     #[serde(default)]
     pub dark: Option<bool>,
     #[serde(default)]
+    pub notes: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
     pub login_available: bool,
     #[serde(default)]
     pub routine: Vec<String>,
@@ -184,6 +192,7 @@ impl From<Snapshot> for Book {
             plans: s.plans.into_iter().map(Into::into).collect(),
             live: s.live.into(),
             dark: s.dark,
+            notes: s.notes,
             login_available: s.login_available,
             routine: s.routine,
             gym: s.gym,
@@ -207,6 +216,7 @@ pub fn encode(b: &Book) -> Result<String> {
         plans: b.plans.iter().cloned().map(Into::into).collect(),
         live: b.live.clone().into(),
         dark: b.dark,
+        notes: b.notes.clone(),
         routine: b.routine.clone(),
         gym: b.gym.clone(),
         rest: b.rest,

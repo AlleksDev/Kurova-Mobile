@@ -42,6 +42,18 @@ pub fn apply(
             });
         }
         Action::Theme(dark) => book.dark = dark,
+        Action::Note(name, text) if find("").any(|n| n == name) && text.chars().count() <= 500 => {
+            if text.trim().is_empty() {
+                book.notes.remove(&name);
+            } else {
+                book.notes.insert(name, text);
+            }
+        }
+        Action::StartRest(seconds)
+            if active && (1..=600).contains(&seconds) && book.rest_end <= now =>
+        {
+            book.rest_end = now + i64::from(seconds) * 1000;
+        }
         Action::SavePlan(mut p) if p.valid() => {
             p.name = p.name.trim().into();
             if p.id.is_empty() {

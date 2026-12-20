@@ -4,16 +4,24 @@ pub(super) fn duration(seconds: i64) -> String {
     let n = seconds.max(0);
     format!("{:02}:{:02}", n / 60, n % 60)
 }
-pub(super) fn clocks<R: Repository>(vm: Vm<R>, s: &Session, b: &Book) -> impl IntoView + use<R> {
-    let start = s.started + b.pause_ms;
-    let paused = b.paused;
-    let deadline = b.rest_end;
+pub(super) fn clock_tick() -> RwSignal<i64> {
     let tick = RwSignal::new(Date::now() as i64);
     if let Ok(handle) =
         set_interval_with_handle(move || tick.set(Date::now() as i64), Duration::from_secs(1))
     {
         on_cleanup(move || handle.clear())
     }
+    tick
+}
+pub(super) fn clocks<R: Repository>(
+    vm: Vm<R>,
+    s: &Session,
+    b: &Book,
+    tick: RwSignal<i64>,
+) -> impl IntoView + use<R> {
+    let start = s.started + b.pause_ms;
+    let paused = b.paused;
+    let deadline = b.rest_end;
     let remaining = move || ((deadline - tick.get() + 999) / 1000).max(0);
     view! {
     <div class="clocks"><button class="clock" aria-label={if paused>0{"Reanudar sesión"}else{"Pausar sesión"}} on:click=move |_|vm.run(if paused>0{Action::Resume}else{Action::Pause})>

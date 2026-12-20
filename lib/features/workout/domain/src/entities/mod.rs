@@ -16,6 +16,7 @@ pub struct Session {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Book {
     pub dark: Option<bool>,
+    pub notes: std::collections::BTreeMap<String, String>,
     pub plans: Vec<Plan>,
     pub live: Plan,
     pub login_available: bool,
@@ -52,6 +53,8 @@ pub enum Action {
     Finish,
     Rest(u16),
     Theme(Option<bool>),
+    Note(String, String),
+    StartRest(u16),
     SavePlan(Plan),
     DeletePlan(String),
     Begin(String),

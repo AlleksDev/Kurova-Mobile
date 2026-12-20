@@ -20,6 +20,7 @@ struct Settings {
     plans: Vec<PlanData>,
     live: PlanData,
     dark: Option<bool>,
+    notes: std::collections::BTreeMap<String, String>,
     routine: Vec<String>,
     gym: String,
     rest: u16,
@@ -72,6 +73,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
         plans: saved.plans.into_iter().map(Into::into).collect(),
         live: saved.live.into(),
         dark: saved.dark,
+        notes: saved.notes,
         gym: saved.gym,
         rest: saved.rest,
         rest_end: saved.rest_end,
@@ -149,6 +151,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
             plans: book.plans.iter().cloned().map(Into::into).collect(),
             live: book.live.clone().into(),
             dark: book.dark,
+            notes: book.notes.clone(),
             gym: book.gym.clone(),
             rest: book.rest,
             rest_end: book.rest_end,
@@ -269,9 +272,14 @@ fn plan_roundtrip() {
     send(3, Action::Begin(key_id));
     send(4, Action::Complete("Sentadilla".into()));
     send(5, Action::Theme(Some(true)));
-    send(6, Action::Finish);
+    let started = send(6, Action::StartRest(45));
+    assert!(started.rest_end > 0);
+    send(7, Action::Note("Sentadilla".into(), "Banco 2".into()));
+    send(8, Action::Finish);
     let b = send(0, Action::Load);
     assert_eq!(b.dark, Some(true));
+    assert_eq!(b.notes["Sentadilla"], "Banco 2");
+    assert_eq!(b.rest_end, 0);
     assert_eq!(b.plans[0].days, 2);
     assert_eq!(b.sessions.len(), 1);
     assert_eq!(b.sessions[0].sets.len(), 3);

@@ -108,7 +108,7 @@ pub(super) fn session<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use
         .count();
     view! {
     <h2 class="heading">{p.title()}</h2>{(!b.gym.is_empty()).then(||view!{<p>{b.gym.clone()}</p>})}
-    {clocks(vm,s,b)}
+    {clocks(vm,s,b,clock_tick())}
     <div class="line"><h2>"Ejercicios"</h2><small>{format!("{done} de {total} completados")}</small></div>
     {(total>0).then(||view!{<progress value=done max=total></progress>})}
     <div class="stack">{p.items.iter().enumerate().map(|(i,t)|item(vm,Page::Session,i,t,b.pounds,Some(s))).collect_view()}</div>

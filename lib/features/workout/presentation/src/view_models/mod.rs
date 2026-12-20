@@ -30,6 +30,8 @@ pub struct Vm<R: Repository> {
     pub weight: RwSignal<String>,
     pub reps: RwSignal<String>,
     pub search: RwSignal<String>,
+    pub note: RwSignal<String>,
+    pub config: RwSignal<bool>,
 }
 impl<R: Repository> Vm<R> {
     pub fn new(r: R) -> Self {
@@ -56,6 +58,8 @@ impl<R: Repository> Vm<R> {
             weight: RwSignal::new(String::new()),
             reps: RwSignal::new(String::new()),
             search: RwSignal::new(String::new()),
+            note: RwSignal::new(String::new()),
+            config: RwSignal::new(false),
         }
     }
     pub fn go(self, page: Page) {
@@ -106,7 +110,13 @@ impl<R: Repository> Vm<R> {
     pub fn open(self, origin: Page, i: usize) {
         self.origin.set(origin);
         self.slot.set(Some(i));
-        self.fill(self.current(origin).items[i].clone(), None);
+        let t = self.current(origin).items[i].clone();
+        self.note.set(
+            self.book
+                .with_untracked(|b| b.notes.get(&t.exercise).cloned().unwrap_or_default()),
+        );
+        self.config.set(origin != Page::Session);
+        self.fill(t, None);
         self.go(Page::Detail)
     }
     pub fn fill(self, t: Target, index: Option<usize>) {
@@ -138,14 +148,27 @@ impl<R: Repository> Vm<R> {
         self.fill(t, Some(i));
         window().scroll_to_with_x_and_y(0., 0.);
     }
+    pub fn note_changed(self) -> bool {
+        self.book.with_untracked(|b| {
+            b.notes
+                .get(&self.target.get_untracked().exercise)
+                .cloned()
+                .unwrap_or_default()
+        }) != self.note.get_untracked()
+    }
     pub fn dirty(self) -> bool {
         let t = self.target.get_untracked();
-        self.weight.get_untracked() != display(t.grams, self.book.with_untracked(|b| b.pounds))
+        self.note_changed()
+            || self.weight.get_untracked()
+                != display(t.grams, self.book.with_untracked(|b| b.pounds))
             || self.reps.get_untracked() != t.reps.to_string()
             || self.series.get_untracked() != t.series.to_string()
             || self.rest.get_untracked() != t.rest.to_string()
     }
     pub fn fail(self, field: &'static str, message: &'static str) {
+        if matches!(field, "rest" | "series") {
+            self.config.set(true)
+        }
         self.invalid.set(field);
         self.error.set(message);
     }
@@ -275,7 +298,16 @@ impl<R: Repository> Vm<R> {
                         }
                         Action::DeletePlan(_) => self.go(Page::Plans),
                         Action::Cancel => self.go(Page::Home),
-                        Action::Theme(_) => {}
+                        Action::Theme(_) | Action::StartRest(_) => {}
+                        Action::Note(_, _) => {
+                            self.note.set(self.book.with_untracked(|b| {
+                                b.notes
+                                    .get(&self.target.get_untracked().exercise)
+                                    .cloned()
+                                    .unwrap_or_default()
+                            }));
+                            self.message.set("Anotación guardada.")
+                        }
                         Action::Live(_) => self.go(Page::Session),
                         Action::Complete(_) => self.message.set("Ejercicio completado."),
                         Action::Correct(..) | Action::Remove(_) => {
@@ -285,6 +317,7 @@ impl<R: Repository> Vm<R> {
                         Action::Record(_) | Action::Add(_) => {
                             self.reset();
                             self.last_save.set(js_sys::Date::now());
+                            self.config.set(false);
                             self.message.set("Serie guardada.")
                         }
                         Action::Finish => {
