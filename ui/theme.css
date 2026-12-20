@@ -307,3 +307,55 @@ textarea:focus-visible{outline:2px solid var(--accent)}
  .target .primary{margin-top:10px;min-height:46px}
  .extras{margin-top:14px}
 }
+
+/* The paired oblique bands echo Agarre's mark, under the text and controls. */
+:root{
+ --glow:color-mix(in srgb,var(--blue) 19%,transparent);
+ --streak:light-dark(#a0480e,#ffb36b)
+}
+body{background:radial-gradient(ellipse 600px 380px at 60% 0%,var(--wash),transparent);min-height:100dvh}
+.summary,.identity{
+ background:
+ linear-gradient(112deg, transparent 52%,var(--soft) 52% 58%,transparent 58% 61%,var(--soft) 61% 64%,transparent 64%),
+ radial-gradient(ellipse 100% 115% at 12% 0,var(--glow),transparent 90%),var(--card)
+}
+.summary{padding:16px}
+.welcome,.streak{display:flex;align-items:center}
+.welcome{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.welcome h2{margin:0;font-size:1.26rem;letter-spacing:-.035em}
+.streak{gap:5px;font-size:.78rem;font-weight:750;color:var(--streak)}
+.streak i{width:19px;height:19px}
+.summary .period{margin:6px -2px 4px 0}
+.period h2{font-size:.82rem;font-weight:700}
+.period small{font-size:.75rem}
+.summary .week{gap:4px}
+.week>div{border-radius:var(--radius);padding:6px 0}
+.week .trained{background:var(--wash)}
+.week .today{outline:1px solid var(--selected);outline-offset:-1px}
+.week-total{margin:14px 0 0}
+.trend-title{justify-content:flex-start;gap:7px}
+.trend-title i{order:-1;color:var(--accent);height:18px;width:18px}
+nav{background:linear-gradient(180deg,var(--soft),transparent),var(--card)}
+nav button[aria-current=page]:before{content:"";width:27px;height:3px;transform:skew(-20deg);position:absolute;top:0;background:var(--accent)}
+.choice .pose{background:var(--soft);padding:3px;border-radius:var(--radius)}
+.plan.choice,.exercise-focus,.templates,.stats,.empty,.exercise-row,.entry,.records{
+ background:linear-gradient(118deg,var(--wash),transparent 65%),var(--card)
+}
+.stats{padding:16px;border-radius:var(--panel)}
+@media(max-width:365px){
+ .summary{padding-inline:10px}
+ .welcome h2{font-size:1.05rem}
+ .streak{font-size:.72rem;gap:3px}
+ .period h2{font-size:.75rem}
+ .period small{font-size:.68rem}
+ .summary .week{gap:2px}
+ .period .tools{margin-right:-8px}
+ .period .tools button{min-width:40px}
+}
+@media(max-height:670px){
+ .summary{padding-block:10px}
+ .summary .period{margin-block:0}
+ .week>div{padding:2px 0}
+ .week-total{margin-top:5px}
+ .welcome h2{font-size:1.03rem}
+}
