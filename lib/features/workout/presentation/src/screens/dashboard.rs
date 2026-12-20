@@ -1,35 +1,4 @@
 use super::*;
-pub(super) fn rows(s: &Session, lb: bool) -> impl IntoView + use<> {
-    let mut names = vec![];
-    for r in &s.sets {
-        if !names.contains(&r.exercise) {
-            names.push(r.exercise.clone())
-        }
-    }
-    names.into_iter().map(|name|{
-let summary=s.sets.iter().filter(|r|r.exercise==name).map(|r|format!("{} {} × {}",display(r.grams,lb),unit(lb),r.reps)).collect::<Vec<_>>().join("  ·  ");
-view!{<div class="row">{pose(&name)}<span><b>{name}</b><small>{summary}</small></span></div>}
-}).collect_view()
-}
-fn elapsed(s: &Session) -> i64 {
-    (s.finished.unwrap_or(s.started) - s.started - s.paused_ms.unwrap_or(0)).max(0) / 1000
-}
-fn entry(s: &Session, lb: bool) -> impl IntoView + use<> {
-    let seconds = elapsed(s);
-    view! {<details class="entry"><summary>{icon("CalendarCheck")}<span><b>{s.routine.clone().unwrap_or_else(||"Entrenamiento libre".into())}</b><small>{format!("{} · {} min {:02} s · {} {}",date(s.finished.unwrap()),seconds/60,seconds%60,s.sets.len(),if s.sets.len()==1{"serie"}else{"series"})}</small></span>{icon("ChevronDown")}</summary>{rows(s,lb)}</details>}
-}
-pub(super) fn history(b: &Book) -> impl IntoView + use<> {
-    let sessions: Vec<_> = b
-        .sessions
-        .iter()
-        .rev()
-        .filter(|s| s.finished.is_some())
-        .collect();
-    view! {
-    {if sessions.is_empty(){view!{<article class="empty">{icon("CalendarDays")}<b>"Sin entrenamientos todavía"</b><p>"Al finalizar una sesión verás aquí su duración y las series de cada ejercicio."</p></article>}.into_any()}else{view!{{statistics(b)}<h2>"Entrenamientos"</h2>
-    {sessions.into_iter().map(|s|entry(s,b.pounds)).collect_view()}}.into_any()}}
-    }
-}
 pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
     let now = Date::new_0();
     let today = ((now.get_day() + 6) % 7) as usize;

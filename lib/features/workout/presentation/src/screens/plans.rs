@@ -114,7 +114,7 @@ pub(super) fn session<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use
     <div class="stack">{p.items.iter().enumerate().map(|(i,t)|item(vm,Page::Session,i,t,b.pounds,Some(s))).collect_view()}</div>
     {(total<12).then(||view!{<button class="secondary" on:click=move |_|vm.pick(Page::Session,None)>{icon("Plus")}"Añadir ejercicio"</button>})}
     {(extra>0).then(||view!{<p>{format!("{extra} series anteriores al cambio se conservan.")}</p>})}
-    {(!empty).then(||view!{<details><summary>{format!("Series registradas · {}",s.sets.len())}{icon("ChevronDown")}</summary>{super::dashboard::rows(s,b.pounds)}
+    {(!empty).then(||view!{<details><summary>{format!("Series registradas · {}",s.sets.len())}{icon("ChevronDown")}</summary>{super::history::rows(s,b.pounds)}
     <button class="link" on:click=move |_|if confirm("¿Deshacer la última serie?"){vm.run(Action::Undo)}>{icon("RotateCcw")}"Deshacer última serie"</button></details>})}
     {if empty{view!{<button class="link danger" on:click=move |_|if confirm("¿Cancelar esta sesión sin series?"){vm.run(Action::Cancel)}>"Cancelar sesión"</button>}.into_any()}else{view!{<button class="primary" on:click=move |_|if confirm(if partial{"Quedan ejercicios pendientes. ¿Finalizar solo con las series registradas?"}else{"¿Finalizar y guardar en el historial?"}){vm.run(Action::Finish)}>{icon("Check")}"Finalizar sesión"</button>}.into_any()}}
     }

@@ -1,4 +1,6 @@
 mod dashboard;
+mod history;
+use history::{elapsed, entry};
 mod detail;
 mod plans;
 use dashboard::*;
@@ -130,7 +132,7 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
         Page::Picker => picker(vm).into_any(),
         Page::Detail => detail::exercise(vm, b).into_any(),
         Page::Session if active => session(vm, b).into_any(),
-        Page::History => history(b).into_any(),
+        Page::History => history::history(vm, b).into_any(),
         Page::Settings => settings(vm, b).into_any(),
         _ => start(vm, b).into_any(),
     };

@@ -84,6 +84,19 @@ await click('Sesión');await click('Empezar sesión libre')
 await click('Añadir ejercicio');await click('Flexiones')
 await click('Cancelar sesión')
 await title('Inicio')
+if(width===390){
+  await p.evaluate(()=>{
+    const key='kurova.preview.v1', b=JSON.parse(localStorage.getItem(key))
+    const session=b.sessions[0]
+    b.sessions=Array.from({length:25},(_,i)=>({...session,id:crypto.randomUUID(),routine:'Sesión '+(i+1),started:session.started-(24-i)*86400000-2100000,finished:session.finished-(24-i)*86400000}))
+    localStorage.setItem(key,JSON.stringify(b))
+  })
+  await p.reload();await title('Inicio');await p.locator('nav').getByText('Historial').click()
+  await click('Siguiente');await p.getByText('2 / 3').waitFor()
+  await click('Siguiente');await p.getByText('3 / 3').waitFor()
+  if(await p.locator('.entry').count()!==1)throw Error('pagination')
+  await click('Anterior');await p.getByText('2 / 3').waitFor()
+}
 await p.close()
 }
 }finally{await browser.close();server.close()}
