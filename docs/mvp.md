@@ -4,9 +4,15 @@
 
 El dominio trabaja en gramos enteros y milisegundos UTC. Cambiar entre kg y lb solo cambia la presentación. Los campos sin confirmar son temporales. La sesión activa y sus series confirmadas sobreviven al cierre. La preferencia de descanso, la rutina, el gimnasio y la unidad son locales. El servidor solo recibe el historial terminado tras la activación voluntaria.
 
-La rutina actual es una lista ordenada de hasta 12 ejercicios. Se pueden seleccionar manualmente o partir de dos plantillas. La rutina se guarda explícitamente. En Sesión se cambia de ejercicio mediante la tira superior, el selector o la búsqueda por alias. Deshacer pide confirmación. El tiempo de sesión descuenta las pausas. El descanso usa una fecha límite independiente y continúa si se pausa la sesión. Se recalcula al volver a la vista. No hay avisos del sistema con la app cerrada.
+## Rutinas y sesiones
 
-Historial muestra semana local, carga máxima por ejercicio, volumen externo acumulado y detalle de cada sesión. El volumen suma gramos por repeticiones y después convierte a la unidad elegida. El peso corporal sin carga adicional suma cero al volumen. No se generan recomendaciones médicas.
+- Rutinas permite crear, editar, ordenar y eliminar planes locales. El nombre admite hasta 60 caracteres. Si se omite, el primer movimiento y la cantidad restante forman el título. El calendario usa siete bits, con lunes en el primero. Cero indica horario libre. Inicio prioriza las rutinas de hoy y muestra hasta dos de la biblioteca cuando no hay coincidencias.
+- Cada plan lleva hasta 12 ejercicios diferentes con objetivos de 1 a 50 series, de 1 a 999 repeticiones, hasta 1 000 kg de carga externa y de 0 a 600 segundos de descanso. Rige un máximo de 200 series por sesión. Los valores iniciales son tres series y la última carga y repeticiones disponibles, con 0 kg y 10 repeticiones como alternativa.
+- En el editor, los cambios quedan en el borrador hasta guardar la rutina. La ficha abierta desde una rutina ya guardada permite cambiar directamente sus objetivos. Los borradores no sobreviven a cerrar el proceso. La flecha de regreso solicita confirmación si se descartan cambios.
+- Iniciar copia la rutina al entrenamiento en curso. Sustituir un ejercicio durante la sesión actualiza solo esa copia y mantiene los registros ya realizados. El botón de la casilla propone registrar las series restantes con sus valores previstos y pide confirmación. Para cargas diferentes usa Registrar serie en la ficha. Desde ahí puedes corregir o borrar series. Guardar objetivos modifica solo la meta. El descanso empieza al registrar y corre independientemente de las pausas. No hay avisos con la aplicación cerrada.
+- Historial agrupa por sesión con fecha local, título y duración activa. Las pausas quedan fuera. Se guardan solo las series efectivamente registradas. Se muestran 12 entrenamientos por página. La biblioteca de rutinas, el tema, la sede y los objetivos son locales. Las sesiones anteriores sin metadatos se muestran como entrenamiento libre y conservan el intervalo original.
+
+El volumen suma gramos por repeticiones y después convierte a la unidad elegida. El peso corporal sin carga adicional suma cero al volumen. No se generan recomendaciones médicas.
 
 ## Límites de código
 
@@ -26,20 +32,26 @@ La primera sincronización verifica la identidad contra GET /v1/sync/identity, v
 
 Las páginas de pull se aplican junto al cursor. Ante 410 se vuelve a leer desde el inicio. Los registros idénticos se omiten. Una colisión de contenido interrumpe el intercambio sin sobrescribir la copia local. El control de sincronización automática es opcional. Al activarlo se inicia el intercambio, se reintenta al terminar y cada dos minutos en Inicio sin entrenamiento abierto. No existe tarea persistente del sistema con la aplicación cerrada. Quedan pendientes la resolución visual de conflictos, múltiples perfiles locales y las ediciones remotas.
 
+### Compatibilidad
+
+El registro de opciones de la versión 2 incorpora plans, live y dark. El cliente convierte la antigua lista routine al leerla y la consolida al siguiente guardado. La sesión cerrada incorpora routine y paused_ms opcionales. El respaldo conserva esos campos y omite los ausentes. Actualiza la API antes de habilitar sincronización de clientes nuevos para evitar perder los metadatos en servidores antiguos.
+
 ## Criterios visuales
 
-La tarjeta de Agarre se usa como recurso de fondo recortado al atleta y el disco. Barlow Condensed se reserva a titulares, Manrope a controles y cantidades. Los radios de 9 y 14 px, el contraste y las superficies viven en ui/theme.css. Se eliminan los marcos repetidos de los días de la semana. Los SVG locales de [Lucide](https://lucide.dev/guide/) mantienen el trazo del kit sin cargar una fuente de iconos ni un paquete JavaScript en ejecución.
+[Inicio](progreso.png) prioriza la semana, los acumulados y el siguiente entrenamiento. Los ejemplos proporcionados de Smart Fit muestran la frecuencia y el acceso a rutinas. Aquí el encabezado usa Manrope y el corte inclinado de Agarre. Los radios son de 4 y 6 px. El azul sólido queda para acciones. Ajustes ofrece Sistema, Claro y Oscuro. El CSS adapta el contraste de los trazos SVG al tema.
 
-Las [preferencias de Hevy](https://www.hevyapp.com/features/workout-settings/) y su [guía en español](https://help.hevyapp.com/hc/es/articles/45310273244823-Hevy-Trainer-explicaci%C3%B3n-del-ajuste-Duraci%C3%B3n-del-temporizador-de-descanso) inspiraron el descanso configurable. El [temporizador de Dribbble](https://dribbble.com/shots/4620241-Workout-Timer) prioriza el intervalo. En Kurova se conservan dos relojes pequeños para que siga destacando la carga. Se mantienen el foco visible, los errores junto a los campos, el movimiento reducido y los estados de carga.
+La [biblioteca de Hevy](https://help.hevyapp.com/hc/es/articles/36011518408983-C%C3%B3mo-acceder-y-utilizar-la-biblioteca-de-rutinas-y-programas-de-Hevy) distingue edición, sustitución y descanso. En Kurova se separan la plantilla y la copia de trabajo. El [registro de series](https://www.hevyapp.com/use-cases/fitness-log/) y la [referencia de Dribbble](https://dribbble.com/shots/23602753-Workout-Tracker-Exercise-Log-and-Rep-Counter-App-Design) inspiraron la [ficha](ejercicio.png). Separar detalle y lista mantiene el progreso visible durante la [sesión](sesion.png) sin repetir cuatro campos por fila. La pantalla compacta reduce la imagen antes de quitar campos. Los controles principales siguen la [referencia de tamaño táctil de W3C](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html). Los días usan siete columnas compactas.
 
-Los 12 pictogramas lift0 a lift11 son esquemas vectoriales propios vinculados al orden del catálogo. Son ayudas de identificación, no instrucciones técnicas. Al cambiar el orden del catálogo se deben actualizar sus asociaciones. La [licencia del conjunto externo](https://github.com/hasaneyldrm/exercises-dataset/blob/main/LICENSE) y su [aviso](https://github.com/hasaneyldrm/exercises-dataset/blob/main/NOTICE.md) excluyen los GIF y miniaturas de la licencia MIT. No se distribuyen esos archivos. Antes de integrarlos se requiere comprobar la licencia de Gym visual.
+Los 12 SVG de [Open Exercise Art / Alex Mollard](https://github.com/AlexMollard/Open-Exercise-Art) se conservan sin modificar. Ver [atribución y revisión de origen](../ui/assets/exercises/ATTRIBUTION.md) y [licencia CC BY-SA 4.0](../ui/assets/exercises/LICENSE-ARTWORK.md). El catálogo usa el nombre del ejercicio para resolver cada imagen. Los iconos de controles son SVG locales de Lucide.
+
+## Pruebas
+
+La prueba scripts/smoke.cjs usa datos sintéticos en Chrome aislado a 320, 390, 768 y 1366 px. Cubre plantillas, edición, regreso, corrección de series, persistencia, sustitución, eliminación, cambio de tema y unidad, semanas y 25 sesiones para paginación. Las capturas enlazadas corresponden a esta prueba. El intercambio con PostgreSQL local usa dos bases cifradas independientes. No incluye el proveedor de autenticación real.
+
+En el APK ARM64 actualizado, un emulador Android abrió la [ficha de sentadilla](android-ejercicio.png) y volvió mediante Atrás del sistema. Al guardar sin nombre se mantuvieron el día y los tres ejercicios de la plantilla.
+
+La prueba previa del primer incremento en emulador Android verificó que una serie de 72,5 kg × 8 sobrevivía a un cierre forzado y una actualización. Las capturas android-sesion.png, android-historial.png e inicio-oscuro.png corresponden a esa interfaz anterior.
 
 ## Verificación pendiente
 
-Medir con 10 000 series y paginar las proyecciones locales. Se sigue reconstruyendo la bitácora completa por comando. Probar dispositivos reales, lector de pantalla, texto grande, interrupciones, pérdida de clave y retorno del proveedor de identidad. No se ha desplegado el servicio.
-
-## Comprobación local del MVP
-
-En un emulador Android, con APK de depuración ARM64 y perfil de invitado, se guardó una serie de press de banca de 72,5 kg × 8. Se forzó el cierre y se instaló la actualización conservando datos. Al abrir, la [sesión recuperada](android-sesion.png) mostró una serie y el tiempo transcurrido. Al finalizar, el [historial](android-historial.png) mostró una sesión, una serie y 580 kg de volumen. MainActivity reserva el espacio de las barras y recortes del sistema incluso si la WebView informa márgenes CSS de cero.
-
-La prueba de navegador cubrió 320, 390, 768 y 1366 píxeles de ancho, incluidos [Inicio en modo oscuro](inicio-oscuro.png), rutina, validación, doble toque, descanso, recarga y conversión a libras. El intercambio de respaldo se verificó con PostgreSQL local, credenciales de prueba y dos bases cifradas independientes. Esta prueba no cubre el navegador de autenticación del proveedor.
+Medir con 10 000 series. La paginación limita el contenido renderizado y la bitácora aún se reconstruye completa por comando. Probar dispositivos reales, lector de pantalla, texto grande, pérdida de clave y retorno del proveedor de identidad. No se ha desplegado el servicio.

@@ -1,6 +1,8 @@
-# Kurova Mobile · primer recorrido de fuerza
+# Kurova Mobile · bitácora de fuerza
 
-Invitado sin cuenta → sesión libre → elegir ejercicio → registrar peso y repeticiones → finalizar → historial. La pestaña Sesión inicia o retoma una sesión. Minimizar conserva lo confirmado. El selector de la cabecera abre Ajustes para cambiar entre kg y lb. El tablero cuenta las sesiones terminadas de lunes a domingo según la fecha local del dispositivo.
+Inicio muestra la semana y el acceso a las rutinas de hoy. En Rutinas puedes crear planes con nombre y días opcionales. Abre un ejercicio para ampliar su ilustración y elegir peso, repeticiones, series y descanso. Guarda la plantilla y pulsa Iniciar rutina. Durante la sesión pulsa una fila para registrar o corregir series. Cambiar sustituye el ejercicio en la sesión sin modificar la plantilla. Al finalizar, Historial muestra fecha y duración. Ajustes permite seleccionar kg o lb y el tema del sistema, claro u oscuro.
+
+[Guía de uso y arquitectura](docs/mvp.md) · [Panel semanal](docs/progreso.png) · [Sesión](docs/sesion.png) · [Ficha](docs/ejercicio.png)
 
 ## Desarrollo
 
@@ -42,7 +44,7 @@ cargo test --locked -p kurova-workout-domain -p kurova-catalog-domain -p kurova-
 cargo test --locked -p kurova-workout-data backup_roundtrip -- --ignored
 ```
 
-Consulta [decisiones del primer hito](docs/mvp.md) y [límites entre paquetes](docs/ARCHITECTURE.md).
+Consulta [decisiones del MVP](docs/mvp.md) y [límites entre paquetes](docs/ARCHITECTURE.md).
 
 ### Prueba visual opcional
 
@@ -53,4 +55,4 @@ npm.cmd install --no-save --no-package-lock playwright
 node scripts/smoke.cjs
 ```
 
-Se usa un perfil temporal, un servidor en loopback y cuatro tamaños de ventana. Las capturas se guardan en target. El recorrido comprueba el error de formulario, la búsqueda, el doble toque, la recarga, la conversión y el historial. Es una prueba del cliente web de desarrollo. La persistencia SQLite se verifica con la prueba Rust reopen.
+Se usa un perfil temporal, un servidor en loopback y cuatro tamaños de ventana. Las capturas se guardan en target. El recorrido cubre varias rutinas, navegación de regreso, cambio temporal de ejercicio, doble toque, semanas, corrección de series, conversión e historial paginado. Es una prueba del cliente web de desarrollo. La persistencia SQLite se verifica con la prueba Rust reopen.
