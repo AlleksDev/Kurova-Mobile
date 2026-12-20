@@ -1,7 +1,8 @@
 mod chart;
 mod dashboard;
 mod history;
-use history::{elapsed, entry};
+use crate::state::activity::elapsed;
+use history::entry;
 mod detail;
 mod plans;
 use dashboard::*;

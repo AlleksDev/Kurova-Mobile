@@ -11,9 +11,7 @@ let summary=s.sets.iter().filter(|r|r.exercise==name).map(|r|format!("{} {} × {
 view!{<div class="row">{pose(&name)}<span><b>{name}</b><small>{summary}</small></span></div>}
 }).collect_view()
 }
-pub(super) fn elapsed(s: &Session) -> i64 {
-    (s.finished.unwrap_or(s.started) - s.started - s.paused_ms.unwrap_or(0)).max(0) / 1000
-}
+
 pub(super) fn entry(s: &Session, lb: bool) -> impl IntoView + use<> {
     let seconds = elapsed(s);
     view! {<details class="entry"><summary>{icon("CalendarCheck")}<span><b>{s.routine.clone().unwrap_or_else(||"Entrenamiento libre".into())}</b><small>{format!("{} · {} min {:02} s · {} {}",date(s.finished.unwrap()),seconds/60,seconds%60,s.sets.len(),if s.sets.len()==1{"serie"}else{"series"})}</small></span>{icon("ChevronDown")}</summary>{rows(s,lb)}</details>}
