@@ -3,9 +3,26 @@ use training::*;
 fn icon(name: &'static str) -> impl IntoView {
     view! {<i aria-hidden="true" style=format!("--icon:url(assets/icons/{name}.svg)")></i>}
 }
+fn art(name:&str)->String {
+let slug=match name {
+"Press de banca"=>"bench-press",
+"Sentadilla"=>"back-squat",
+"Peso muerto"=>"deadlift",
+"Remo con mancuerna"=>"dumbbell-row",
+"Press militar"=>"overhead-press",
+"Curl de bíceps"=>"bicep-curl",
+"Dominadas"=>"pull-up",
+"Flexiones"=>"push-up",
+"Hip thrust"=>"hip-thrust",
+"Prensa de piernas"=>"leg-press",
+"Zancadas"=>"forward-lunge",
+"Elevaciones laterales"=>"lateral-raise",
+_=>return "assets/Ejercicio.svg".into(),
+};
+format!("assets/exercises/{slug}.svg")
+}
 fn pose(name: &str) -> impl IntoView + use<> {
-    let n = find("").position(|v| v == name).unwrap_or(0);
-    view! {<img class="pose" alt="" src=format!("assets/icons/lift{n}.svg")/>}
+    view! {<img class="pose" alt="" loading="lazy" src=art(name)/>}
 }
 use crate::{state::Page, view_models::Vm};
 use js_sys::Date;
