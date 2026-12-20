@@ -87,7 +87,7 @@ details[open]>summary>i:last-child{transform:rotate(180deg)}
 .units button[aria-pressed=true],.days button[aria-pressed=true]{color:var(--accent);background:var(--hint);outline:1px solid var(--selected);outline-offset:-1px}
 .days{gap:5px}
 .units button[aria-pressed=true] i,.days button[aria-pressed=true]{font-weight:800}
-.units button:focus-visible,.days button:focus-visible,.segments button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.units button:focus-visible,.days button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .days button{font-size:.75rem}
 .setting{margin:24px 0}
 label{display:block;font-weight:700;font-size:.875rem}
@@ -167,55 +167,79 @@ header{min-height:48px;margin-bottom:6px}
 
 
 /* Weekly context and comparable per-exercise measurements */
-.week-total,.trend-title,.readout div,.week-total span{display:flex;align-items:center}
+.week-total,.trend-title,.week-total span{display:flex;align-items:center}
 .week-total{justify-content:space-between;color:var(--muted);font-size:.81rem;margin:10px 4px 0}
 .week-total span{gap:6px}
 .week-total i{width:16px;height:16px}
 .week-total span:first-child{font-weight:750;color:var(--ink)}
 .summary{padding:14px 12px}
-.trend-title small{font-size:.75rem}
-.report{padding:10px 16px 14px}
-.chart{container-type:inline-size}
-.movement select{margin:0;padding:0 36px 0 0;font-weight:750;min-height:44px;text-overflow:ellipsis}
-.movement i{top:12px;right:0}
-.segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);padding:4px;gap:4px;border-radius:var(--panel);margin:6px 0 16px}
-.segments button{min-height:44px;font-size:.82rem;color:var(--muted);font-weight:650}
-.segments button[aria-pressed=true]{color:var(--accent);background:var(--card);font-weight:800;outline:1px solid var(--selected);outline-offset:-1px}
-.readout div{gap:4px 12px;flex-wrap:wrap;margin:3px 0 18px}
-.readout strong{font-size:1.45rem;font-weight:800;letter-spacing:-.035em}
-.readout b{font-size:.78rem;color:var(--accent);font-weight:700}
-.plot{--height:112px;display:flex;gap:10px;padding-top:4px}
-.axis{height:var(--height);display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:.7rem;color:var(--muted);line-height:0;flex:none}
-.bars{position:relative;flex:1;display:flex;min-width:0;justify-content:space-around}
-.bars:before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--height) + 1px);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px calc(var(--height)/4));pointer-events:none;opacity:.66}
-.bar{flex:1;max-width:110px;flex-direction:column;position:relative;color:var(--muted);font-weight:600;font-size:.75rem;gap:8px}
-.track{height:var(--height);display:flex;align-items:end;width:68%;max-width:52px}
-.column{background:light-dark(#8c9dbe,#485d87);border-radius:4px 4px 0 0;width:100%;min-height:2px;animation:rise .24s ease-out;transform-origin:bottom}
-.bar[aria-pressed=true]{color:var(--accent);font-weight:800}
-.bar[aria-pressed=true] .column{background:light-dark(#285beb,#477eff)}
-.bar[aria-pressed=true] .column:not(.zero):before{content:"";display:block;margin:5px auto 0;width:4px;height:8px;padding-right:3px;transform:skewX(-20deg);border-inline:3px solid white}
-.column{overflow:hidden}
-.column.zero{min-height:2px}
-@keyframes rise{from{transform:scaleY(0)}}
-@container(max-width:290px){.segments button{font-size:.76rem}.readout strong{font-size:1.25rem}.bar{font-size:.7rem}.plot{--height:96px;gap:6px}}
+/* Three measurements share a relative scale, with matching line and marker keys. */
+:root{
+ --blue:light-dark(#2053dd,#739cff);--aqua:light-dark(#007768,#52dbc3);--gold:light-dark(#a25508,#ffb471);
+ --wash:color-mix(in srgb,var(--blue) 12%,transparent);
+ --soft:color-mix(in srgb,var(--blue) 5%,transparent);
+}
+.trend-title{min-height:30px;margin:24px 0 12px}
+.report{padding:6px 16px 10px;background:linear-gradient(156deg,var(--soft),transparent 54%),var(--card)}
+.chart{container-type:inline-size;min-width:0}
+.chart-head,.scale,.inspect,.readout>div>span{display:flex;align-items:center}
+.chart-head,.scale{justify-content:space-between;gap:8px}
+.chart-head small{flex:none}
+.chart-head select{background:transparent;margin:0;padding:0 24px 0 0;font-weight:750;min-height:44px;text-overflow:ellipsis}
+.chart-head i{width:17px;height:17px;top:14px;right:0;color:var(--muted)}
+.movement{min-width:0}
+.range{margin-left:auto;flex:none}
+.range select{font-size:.78rem;font-weight:650;color:var(--muted)}
+.readout{display:grid;grid-template-columns:1.3fr 1fr .82fr;gap:6px;margin:10px 0 20px}
+.readout>div{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:5px}
+.readout>div>span{gap:6px;width:100%;color:var(--muted);font-size:.76rem;font-weight:650}
+.readout strong{font-size:1.16rem;letter-spacing:-.03em;font-weight:800}
+.readout small{font-size:.71rem;color:var(--muted)}
+.readout>div:first-child,.cursor span:first-child,polyline:first-child{--trace:var(--blue);--shape:50%}
+.readout>div:nth-child(2),.cursor span:nth-child(2),polyline:nth-child(2){--trace:var(--aqua);--shape:1px}
+.readout>div:nth-child(3),.cursor span:nth-child(3),polyline:nth-child(3){--trace:var(--gold);--shape:1px;--angle:45deg}
+.readout>div>span:before,.cursor span{content:"";height:8px;width:8px;flex:none;background:var(--trace);border-radius:var(--shape);transform:rotate(var(--angle,0deg))}
+.plot{display:flex;gap:12px;height:clamp(110px,16vh,164px);margin-right:6px}
+.axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;line-height:0;font-size:.66rem;color:var(--muted)}
+.traces{position:relative;flex:1;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 25%),linear-gradient(0deg,var(--line) 1px,transparent 1px),linear-gradient(var(--soft),transparent)}
+.traces svg{overflow:visible;width:100%;height:100%;display:block;fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.traces polyline{stroke:var(--trace)}
+.traces polyline:nth-child(2){stroke-dasharray:7 4;stroke-width:2}
+.traces polyline:nth-child(3){stroke-dasharray:1 5;stroke-width:2}
+.cursor{position:absolute;inset-block:-1px;width:1px;background:color-mix(in srgb,var(--muted) 55%,transparent)}
+.cursor span{position:absolute;left:-4px;margin-bottom:-4px;outline:2px solid var(--card)}
+.traces input[type=range]{appearance:none;position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);margin:0;padding:0;cursor:ew-resize;background:none;touch-action:pan-y}
+.traces input::-webkit-slider-thumb{appearance:none;width:16px;height:100%;background:none}
+.traces input::-moz-range-thumb{background:none;border:none;width:16px}
+.traces input::-moz-range-track{background:none}
+.scale{margin:12px 0 10px 36px;color:var(--muted);font-size:.68rem}
+.inspect{justify-content:space-between;background:var(--soft);border-radius:var(--radius);text-align:center}
+.inspect>div{margin:auto;font-size:.84rem;padding:5px 0}
+.inspect small{font-size:.74rem}
+.inspect button{color:var(--muted)}
+.inspect button:first-child i{transform:rotate(180deg)}
+.first-point,.empty-chart{margin:10px 0 16px}
+@container(max-width:295px){
+ .readout strong{font-size:1rem}
+ .readout>div>span,.chart-head small,.range select{font-size:.72rem}
+ .scale{font-size:.65rem;gap:3px}
+ .movement select{font-size:.88rem}
+}
 @media(max-height:670px){
  header{margin-bottom:0}
  .summary{padding:8px 10px}
- .week-total{margin-top:2px}
  .line{margin-top:12px}
  .period{margin-bottom:4px}
- .trend-title{min-height:28px;margin:10px 0 4px}
+ .trend-title{min-height:26px;margin:10px 0 4px}
  .report{padding:0 12px 8px}
  nav button{min-height:56px;gap:3px}
  nav .ongoing:after{top:5px}
  .period{min-height:44px}
- .trend-title{padding-bottom:0}
  .week-total{margin-top:0}
- .plot{--height:76px}
+ .plot{height:76px}
  .week>div{gap:1px;grid-template-rows:auto auto 14px}
- .segments{margin:0 0 8px;padding:2px}
- .readout div{margin:0 0 12px}
- .bar{gap:6px}
+ .readout{margin:0 0 12px}
+ .scale{margin-block:9px 5px}
 }
 @media(max-width:365px){.days{gap:3px}.days button{min-height:50px}}
 

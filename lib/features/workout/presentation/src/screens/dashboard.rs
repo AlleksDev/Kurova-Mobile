@@ -53,7 +53,7 @@ pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R>
         <div class="week-total"><span>{format!("{total} {}",if total==1{"sesión"}else{"sesiones"})}</span><span>{icon("Clock3")}{if seconds<60{format!("{seconds} s")}else{format!("{} min",seconds/60)}}</span></div>
         </article>
         {b.active().is_some().then(||view!{<button class="primary" on:click=move |_|vm.go(Page::Session)>{icon("Play")}"Continuar sesión"</button>})}
-        {latest.is_some().then(||view!{<div class="line trend-title"><h2>"Progreso"</h2><small>"Hasta 4 sesiones"</small></div><article class="report">{chart::chart(b,cutoff,None)}</article>})}
+        {latest.is_some().then(||view!{<div class="line trend-title"><h2>"Progreso"</h2></div><article class="report">{chart::chart(b,cutoff,None)}</article>})}
         <div class="line"><h2>{if !scheduled.is_empty(){"Para hoy"}else{"Mis rutinas"}}</h2><button class="link" on:click=move |_|vm.go(Page::Plans)>"Ver todas"{icon("ChevronRight")}</button></div>
         {if b.plans.is_empty(){view!{<button class="primary" on:click=move |_|vm.plan(Plan::default(),Page::Editor)>{icon("Plus")}"Crear rutina"</button>}.into_any()}
         else{let plans=if scheduled.is_empty(){b.plans.iter().take(2).collect()}else{scheduled};view!{<div class="stack">{plans.into_iter().map(|p|plan_row(vm,p)).collect_view()}</div>}.into_any()}}
