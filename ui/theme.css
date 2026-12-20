@@ -127,6 +127,7 @@ nav button[aria-current=page]{color:var(--accent);font-weight:800}
 nav button[aria-current=page]::before{content:"";position:absolute;top:0;background:currentColor;width:32px;height:3px;transform:skewX(-22deg)}
 nav .ongoing:after{content:"";width:6px;height:6px;border-radius:50%;border:2px solid var(--accent);position:absolute;top:9px;left:calc(50% + 12px)}
 #feedback:not(:empty){color:var(--accent);padding:8px 0;font-size:.86rem}
+#feedback:not(.alert):not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));width:max-content;max-width:90vw;pointer-events:none;z-index:3;background:var(--card);border:1px solid var(--line);box-shadow:0 3px 14px #0002;border-radius:var(--radius);padding:9px 14px}
 #feedback.alert:not(:empty),#form-error{color:var(--danger)}
 #form-error{font-size:.875rem}
 .screen{animation:enter .18s ease-out}

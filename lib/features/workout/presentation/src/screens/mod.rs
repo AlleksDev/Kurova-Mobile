@@ -84,7 +84,7 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
             },
             Some(if creating { Page::Plans } else { Page::Preview }),
         ),
-        Page::Session => ("Sesión", Some(Page::Home)),
+        Page::Session => ("Sesión", None),
         Page::Picker => (
             if vm.slot.get_untracked().is_some() {
                 "Cambiar ejercicio"
@@ -99,7 +99,7 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
         page,
         Page::Home | Page::Plans | Page::History | Page::Settings | Page::Session
     );
-    let go_back = move |_| {
+    let go_back = move || {
         if page == Page::Editor {
             let old = vm.book.with_untracked(|book| {
                 book.plans
@@ -124,6 +124,26 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
             vm.go(to)
         }
     };
+    // A single history entry lets WebView back use the same draft guard as the header.
+    if let Ok(history) = window().history() {
+        let guarded = history.state().ok().and_then(|s| s.as_bool()) == Some(true);
+        if back.is_some() {
+            if !guarded {
+                let _ = history.push_state(&true.into(), "");
+            }
+            let handle = window_event_listener(leptos::ev::popstate, move |_| {
+                go_back();
+                if vm.page.get_untracked() == page
+                    && let Ok(h) = window().history()
+                {
+                    let _ = h.push_state(&true.into(), "");
+                }
+            });
+            on_cleanup(move || handle.remove());
+        } else if guarded {
+            let _ = history.back();
+        }
+    }
     let content = match page {
         Page::Home => home(vm, b).into_any(),
         Page::Plans => library(vm, b).into_any(),
@@ -137,10 +157,10 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
         _ => start(vm, b).into_any(),
     };
     view!{
-<header>{back.map(|_|view!{<button aria-label="Volver" on:click=go_back>{icon("ArrowLeft")}</button>})}<h1>{title}</h1>
+<header>{back.map(|_|view!{<button aria-label="Volver" on:click=move |_|go_back()>{icon("ArrowLeft")}</button>})}<h1>{title}</h1>
 {(page==Page::Home).then(||view!{<small>{date(Date::now() as i64)}</small>})}
 {(page==Page::Preview).then(||view!{<button class="link" on:click=move |_|vm.go(Page::Editor)>{icon("Pencil")}"Editar"</button>})}
-{(page==Page::Session).then(||view!{<button class="link" on:click=move |_|vm.go(Page::Home)>"Minimizar"{icon("ChevronDown")}</button>})}
+{(page==Page::Session&&active).then(||view!{<button class="link" on:click=move |_|vm.go(Page::Home)>"Minimizar"{icon("ChevronDown")}</button>})}
 </header>
 <section class="screen">{content}</section>
 {top.then(||view!{<nav>{[(Page::Home,"Inicio","House"),(Page::Plans,"Rutinas","ListChecks"),(Page::Session,"Sesión","Dumbbell"),(Page::History,"Historial","ChartNoAxesCombined"),(Page::Settings,"Ajustes","SlidersHorizontal")].map(|(p,name,glyph)|view!{<button aria-current=if page==p{"page"}else{"false"} class:ongoing=(p==Page::Session&&active) on:click=move |_|vm.go(p)>{icon(glyph)}{name}</button>})}</nav>})}
@@ -151,6 +171,16 @@ pub fn mount<R: Repository>(repo: R, picker: fn(RwSignal<String>) -> AnyView) {
         provide_context(picker);
         let vm = Vm::new(repo);
         vm.run(Action::Load);
+        Effect::new(move |_| {
+            if !vm.message.get().is_empty()
+                && let Ok(timer) = set_timeout_with_handle(
+                    move || vm.message.set(""),
+                    std::time::Duration::from_secs(3),
+                )
+            {
+                on_cleanup(move || timer.clear());
+            }
+        });
         if let Ok(handle) =
             set_interval_with_handle(move || vm.sync_idle(), std::time::Duration::from_secs(120))
         {

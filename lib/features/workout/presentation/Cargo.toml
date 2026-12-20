@@ -15,4 +15,4 @@ kurova-workout-domain={path="../domain"}
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 leptos={version="0.8",features=["csr"]}
 js-sys="0.3"
-web-sys={version="0.3",features=["Window","HtmlInputElement"]}
+web-sys={version="0.3",features=["Window","HtmlInputElement","History"]}
