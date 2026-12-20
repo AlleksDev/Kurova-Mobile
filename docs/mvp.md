@@ -14,15 +14,27 @@ El dominio trabaja en gramos enteros y milisegundos UTC. Cambiar entre kg y lb s
 
 El volumen suma gramos por repeticiones y después convierte a la unidad elegida. El peso corporal sin carga adicional suma cero al volumen. No se generan recomendaciones médicas.
 
-## Progreso por ejercicio
+## Inicio y progreso por ejercicio
 
-[Inicio](progreso.png) reúne las sesiones y el tiempo activo en el calendario semanal. La gráfica aparece tras finalizar el primer entrenamiento. Elige un ejercicio y toca una barra o actívala con el teclado para ver el valor de esa fecha y la diferencia frente a la sesión anterior de la gráfica.
+[Inicio](progreso.png) incluye un saludo según la hora local, la racha vigente y las sesiones y el tiempo activo de la semana elegida. La racha siempre corresponde a hoy. Las flechas cambian la semana y la fecha límite de la gráfica. Si hay un entrenamiento abierto, Continuar sesión queda antes de la gráfica.
 
-- Se toman hasta cuatro sesiones terminadas con ese ejercicio hasta el domingo de la semana elegida, aunque pertenezcan a semanas anteriores. La ficha usa el historial completo como punto de partida. Los días sin entrenamiento quedan fuera.
-- **Peso** muestra la carga máxima de una serie. **Reps** suma las repeticiones. **Volumen** suma el producto del peso y las repeticiones de cada serie. Los pesos se convierten a kg o lb al presentar los resultados.
-- En los ejercicios sin carga externa se abre Reps. Si el usuario elige Peso o Volumen y todos los valores son cero, se explica el motivo. Una primera sesión se muestra sin inventar una variación.
+Elige un ejercicio. Con una sesión se muestra el registro inicial. A partir de la segunda, desplázate por la gráfica, usa las flechas laterales o enfoca el control y pulsa las flechas del teclado. El selector de rango aparece al superar 12 sesiones y permite ver las últimas 12, las últimas 30 o todas.
 
-La [proyección](../lib/features/workout/presentation/src/state/progress.rs) agrupa las series de la bitácora local. Inicio y la ficha comparten el [componente de gráfica](../lib/features/workout/presentation/src/screens/chart.rs). No se guarda una copia de los totales ni se consulta la red para dibujarla.
+- Cada posición horizontal representa una sesión terminada con ese ejercicio. Los intervalos entre puntos son uniformes. Dos sesiones en un día cuentan por separado. Se excluyen los días sin entrenamiento y los borradores.
+- El eje vertical expresa cada valor como porcentaje del máximo de **esa métrica en el intervalo visible**. Cambiar el intervalo puede modificar la escala. Coincidir al 100 % significa alcanzar ambos máximos. Una carga siempre nula se mantiene en 0 %. Al cambiar de kg a lb se conservan las proporciones.
+- Los tres trazos representan la mayor carga externa de una serie, las repeticiones sumadas y el número de series. Encima se leen los valores originales y el cambio frente al punto previo visible. El volumen de la sesión seleccionada, calculado como suma de peso por repeticiones para ese ejercicio, aparece junto a la fecha.
+
+La [proyección](../lib/features/workout/presentation/src/state/progress.rs) agrupa las series de la bitácora local. Inicio toma sesiones hasta el domingo de la semana consultada. La ficha usa toda la historia disponible del ejercicio. Ambas vistas comparten el [componente](../lib/features/workout/presentation/src/screens/chart.rs), que crea tres trazos SVG y mueve el indicador sin crear un botón por registro. No se consulta la red.
+
+## Perfil y calendario
+
+La quinta pestaña abre Perfil en [modo oscuro](perfil.png) o [modo claro](perfil-claro.png). El botón Ajustes en la esquina superior derecha lleva al nombre opcional, apariencia, unidades, descanso, gimnasio y respaldo. Atrás regresa a Perfil. El nombre admite hasta 30 caracteres. Se eliminan los espacios al principio y al final al guardarlo. Dejarlo vacío conserva un saludo genérico. El nombre, la sede y las notas permanecen en el dispositivo.
+
+La [actividad](../lib/features/workout/presentation/src/state/activity.rs) se reconstruye a partir de las sesiones finalizadas. La fecha corresponde al final de la sesión en la zona horaria del dispositivo. Se calcula por fecha civil para respetar los cambios de horario. La racha cuenta días consecutivos distintos hasta hoy o ayer. Una jornada completa sin entrenar corta la racha. Las pausas quedan fuera del tiempo activo.
+
+El calendario muestra diez semanas de lunes a domingo. Los tonos indican el total diario de series en cinco intervalos. El punto identifica hoy y el contorno marca la selección. Toca una celda para ver los entrenamientos y despliega uno para consultar los ejercicios. Con teclado usa arriba y abajo para cambiar de día, izquierda y derecha para cambiar de semana e Inicio y Fin para los extremos. Las flechas de la cabecera permiten consultar períodos anteriores hasta el primer registro.
+
+Las métricas, la racha y el calendario se derivan de la misma bitácora que recibe las sesiones importadas. No se envían totales duplicados. Cuenta y respaldo indica si el almacenamiento es local, existe un destino de respaldo manual o automático o se está sincronizando. La disponibilidad del destino por sí sola no acredita una copia completada. Este cambio conserva el flujo voluntario existente y no habilita un proveedor externo.
 
 ## Límites de código
 
@@ -44,27 +56,31 @@ Las páginas de pull se aplican junto al cursor. Ante 410 se vuelve a leer desde
 
 ### Compatibilidad
 
-El registro de opciones de la versión 2 incorpora plans, live, dark y notes. Las versiones anteriores se leen con un mapa de notas vacío. Mis anotaciones admite hasta 500 caracteres por ejercicio y se comparte entre rutinas del mismo dispositivo. Guardar el campo vacío elimina la nota. En la aplicación nativa las notas quedan en la base cifrada y se excluyen del respaldo remoto. El cliente convierte la antigua lista routine al leerla y la consolida al siguiente guardado. La sesión cerrada incorpora routine y paused_ms opcionales. El respaldo conserva esos campos y omite los ausentes. Actualiza la API antes de habilitar sincronización de clientes nuevos para evitar perder los metadatos en servidores antiguos.
+El registro de opciones de la versión 2 incorpora plans, live, dark, alias y notes. Las versiones anteriores se leen con el nombre y el mapa de notas vacíos. Mis anotaciones admite hasta 500 caracteres por ejercicio y se comparte entre rutinas del mismo dispositivo. Guardar el campo vacío elimina la nota. En la aplicación nativa las notas quedan en la base cifrada y se excluyen del respaldo remoto. El cliente convierte la antigua lista routine al leerla y la consolida al siguiente guardado. La sesión cerrada incorpora routine y paused_ms opcionales. El respaldo conserva esos campos y omite los ausentes. Actualiza la API antes de habilitar sincronización de clientes nuevos para evitar perder los metadatos en servidores antiguos.
 
 ## Criterios visuales
 
-En [claro](progreso-claro.png) y [oscuro](progreso.png) el fondo distingue las superficies. Los paneles llevan radios de 4 y 6 px, sin sombras inferiores. Las selecciones tienen un contorno fino uniforme y el foco de teclado conserva un trazo visible. Se mantienen Manrope y los cortes inclinados de Agarre. El azul sólido destaca el botón principal y la barra interactiva seleccionada.
+En [claro](progreso-claro.png) y [oscuro](progreso.png) el fondo distingue las superficies. Los paneles llevan radios de 4 y 6 px, sin sombras inferiores. Las selecciones tienen un contorno fino uniforme y el foco de teclado conserva un trazo visible. Se mantienen Manrope y los cortes inclinados de Agarre. Los degradados translúcidos y las dos diagonales de Agarre agrupan el saludo semanal y la identidad local.
 
-El diseño de barras retoma la gráfica de la landing. Los [indicadores de Hevy](https://www.hevyapp.com/use-cases/5x5-app/) orientaron la selección de métricas. Una sola escala por vista permite comparar valores en la misma unidad. En la [ficha de sesión](ejercicio.png) se priorizan la ilustración, la serie actual y el registro, siguiendo las capturas aportadas, el [registro de series de Hevy](https://www.hevyapp.com/es/funciones/series-y-repeticiones/) y la [referencia de Forge](https://dribbble.com/shots/27657680-Forge-Workout-App-UI).
+Se adaptaron el desglose de [estadísticas de Hevy](https://www.hevyapp.com/features/training-chart/) y la selección diaria del [calendario de GitHub](https://docs.github.com/es/account-and-profile/how-tos/contribution-settings/viewing-contributions-on-your-profile). El [concepto de Tatyana Lappi](https://dribbble.com/shots/27820879-Fitness-Tracking-Dashboard-Light-UI-Mobile-App) muestra la actividad anual junto a marcas personales. En móvil se usan bloques de diez semanas para mantener las fechas pulsables. La [guía de WAI sobre gráficas](https://www.w3.org/WAI/tutorials/images/complex/) orientó la combinación de marcadores, distintos trazos, valores en texto y descripción del punto seleccionado.
+
+En la [ficha de sesión](ejercicio.png) se priorizan la ilustración, la serie actual y el registro, siguiendo las capturas aportadas, el [registro de series de Hevy](https://www.hevyapp.com/es/funciones/series-y-repeticiones/) y la [referencia de Forge](https://dribbble.com/shots/27657680-Forge-Workout-App-UI).
 
 Aplicación de las [leyes de Hick, Fitts y proximidad](https://lawsofux.com/laws/) en la interfaz
 
 - Durante la sesión, peso y repeticiones quedan a mano. El ajuste de objetivos, la evolución y las notas se despliegan cuando se necesitan. En planificación se muestran los cuatro campos porque definirlos es la tarea principal.
-- Toda la superficie de cada campo activa la edición. El botón de registro ocupa el ancho disponible y mide entre 46 y 52 px de alto. Las barras se pueden pulsar a lo largo de toda su columna. Se tomó como referencia el [tamaño táctil recomendado por W3C](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
+- Toda la superficie de cada campo activa la edición. El botón de registro ocupa el ancho disponible y mide entre 46 y 52 px de alto. La gráfica admite desplazamiento y avance de una sesión por vez. Se tomó como referencia el [tamaño táctil recomendado por W3C](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
 - Se agrupan el reloj, la ilustración y el nombre, y se dejan de 8 a 12 px entre campos relacionados. La [vista compacta](ejercicio-claro.png) reduce la ilustración para mantener accesible el registro. La [lista de la sesión](sesion.png) conserva el progreso por ejercicio.
 
 Los 12 SVG de [Open Exercise Art / Alex Mollard](https://github.com/AlexMollard/Open-Exercise-Art) se conservan sin modificar. Ver [atribución y revisión de origen](../ui/assets/exercises/ATTRIBUTION.md) y [licencia CC BY-SA 4.0](../ui/assets/exercises/LICENSE-ARTWORK.md). El catálogo usa el nombre del ejercicio para resolver cada imagen. Los iconos de controles son SVG locales de Lucide.
 
 ## Pruebas
 
-La prueba scripts/smoke.cjs usa datos sintéticos en Chrome aislado a 320, 390, 768 y 1366 px. Cubre plantillas, edición, regreso, corrección de series, persistencia, sustitución, eliminación, cambio de tema y unidad, semanas y 25 sesiones para paginación. También verifica la gráfica con ratón y teclado, la cuenta atrás manual, la persistencia de anotaciones y que el botón de registro y las fechas de la gráfica entren en la primera pantalla móvil. Las capturas web usan datos sintéticos. El intercambio con PostgreSQL local usa dos bases cifradas independientes. No incluye el proveedor de autenticación real.
+La prueba scripts/smoke.cjs usa datos sintéticos en Chrome aislado a 320, 390, 768 y 1366 px. Cubre plantillas, edición, regreso, corrección de series, persistencia, sustitución, eliminación, cambio de tema y unidad, semanas y 25 sesiones para paginación. También verifica 100 sesiones, el cambio de rango, la gráfica con teclado, las flechas del calendario, el regreso a Perfil, texto ampliado en 320 px, la cuenta atrás manual, la persistencia de anotaciones y que el botón de registro y las fechas de la gráfica entren en la primera pantalla móvil. Las capturas web usan datos sintéticos. El intercambio con PostgreSQL local usa dos bases cifradas independientes. No incluye el proveedor de autenticación real.
 
-En el APK ARM64 de depuración se creó una rutina sin nombre en el emulador Android, se abrió la [ficha de sentadilla](android-ejercicio.png) y se [registró una serie](android-serie.png) de 45 kg × 10. Tras volver con Atrás del sistema y finalizar con ejercicios pendientes, [Inicio](android-progreso.png) mostró una sesión y una única barra de 45 kg.
+En el emulador Android con la versión ARM64 de depuración se comprobó el [perfil sin sesiones](android-perfil.png). Se guardó un nombre de prueba en Ajustes, se volvió a Perfil con Atrás del sistema y se forzó el cierre de la app. El [saludo al reabrir](android-saludo.png) conservó el nombre sin vincular una cuenta. Esta comprobación no usa el proveedor de identidad.
+
+En la versión anterior del APK ARM64 de depuración se creó una rutina sin nombre en el emulador Android, se abrió la [ficha de sentadilla](android-ejercicio.png) y se [registró una serie](android-serie.png) de 45 kg × 10. Tras volver con Atrás del sistema y finalizar con ejercicios pendientes, [Inicio](android-progreso.png) mostró una sesión y una única barra de 45 kg.
 
 La prueba previa del primer incremento en emulador Android verificó que una serie de 72,5 kg × 8 sobrevivía a un cierre forzado y una actualización. Las capturas android-sesion.png, android-historial.png e inicio-oscuro.png corresponden a esa interfaz anterior.
 
