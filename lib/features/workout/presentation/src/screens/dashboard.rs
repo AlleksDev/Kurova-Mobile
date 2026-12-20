@@ -9,8 +9,7 @@ pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R>
     let mut counts = [0; 7];
     let mut total = 0;
     let mut seconds = 0;
-    let mut sets = 0;
-    let mut load = 0u64;
+
     let dates = (0..7)
         .map(|i| Date::new(&(monday.get_time() + i as f64 * 86400000.).into()))
         .collect::<Vec<_>>();
@@ -30,14 +29,14 @@ pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R>
         counts[i] += 1;
         total += 1;
         seconds += elapsed(s);
-        sets += s.sets.len();
-        load += s
-            .sets
-            .iter()
-            .map(|r| r.grams as u64 * r.reps as u64)
-            .sum::<u64>();
     }
-    let volume = load as f64 / if b.pounds { 453.59237 } else { 1000. };
+    let next = Date::new(&(dates[6].get_time() + 86400000.).into());
+    let cutoff = Date::new_with_year_month_day(
+        next.get_full_year(),
+        next.get_month() as i32,
+        next.get_date() as i32,
+    )
+    .get_time() as i64;
     let scheduled = b
         .plans
         .iter()
@@ -51,11 +50,12 @@ pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R>
     <button aria-label="Semana siguiente" disabled={offset==0} on:click=move |_|vm.weeks_ago.update(|n|*n=n.saturating_sub(1))>{icon("ChevronRight")}</button></div></div>
         <article class="summary">
         <div class="week">{dates.iter().enumerate().map(|(i,d)|view!{<div class:today=(i==today&&offset==0) class:trained=(counts[i]>0) aria-label=format!("{}, {} sesiones",date(d.get_time()as i64),counts[i])><small>{if i==today&&offset==0{"Hoy"}else{DAYS[i]}}</small><b>{d.get_date()}</b>{if counts[i]>0{icon("Check").into_any()}else{view!{<span></span>}.into_any()}}</div>}).collect_view()}</div>
-        <div class="metrics">{[("Dumbbell","Sesiones",total.to_string()),("Clock3","Tiempo",if seconds<60{format!("{seconds} s")}else{format!("{} min",seconds/60)}),("ListChecks","Series",sets.to_string()),("ChartNoAxesCombined","Volumen",format!("{volume:.1} {}",unit(b.pounds)))].map(|(ico,label,value)|view!{<div><small>{icon(ico)}{label}</small><strong>{value}</strong></div>})}</div>
+        <div class="week-total"><span>{format!("{total} {}",if total==1{"sesión"}else{"sesiones"})}</span><span>{icon("Clock3")}{if seconds<60{format!("{seconds} s")}else{format!("{} min",seconds/60)}}</span></div>
         </article>
-        <div class="line"><h2>{if b.active().is_some(){"En curso"}else if !scheduled.is_empty(){"Para hoy"}else{"Mis rutinas"}}</h2><button class="link" on:click=move |_|vm.go(Page::Plans)>"Ver todas"{icon("ChevronRight")}</button></div>
-        {if let Some(s)=b.active(){view!{<button class="primary" on:click=move |_|vm.go(Page::Session)>{icon("Play")}"Continuar sesión"</button><p>{format!("{} · {} series",b.live.title(),s.sets.len())}</p>}.into_any()}
-        else if b.plans.is_empty(){view!{<button class="primary" on:click=move |_|vm.plan(Plan::default(),Page::Editor)>{icon("Plus")}"Crear rutina"</button>}.into_any()}
+        {b.active().is_some().then(||view!{<button class="primary" on:click=move |_|vm.go(Page::Session)>{icon("Play")}"Continuar sesión"</button>})}
+        {latest.is_some().then(||view!{<div class="line trend-title"><h2>"Progreso"</h2><small>"Hasta 4 sesiones"</small></div><article class="report">{chart::chart(b,cutoff,None)}</article>})}
+        <div class="line"><h2>{if !scheduled.is_empty(){"Para hoy"}else{"Mis rutinas"}}</h2><button class="link" on:click=move |_|vm.go(Page::Plans)>"Ver todas"{icon("ChevronRight")}</button></div>
+        {if b.plans.is_empty(){view!{<button class="primary" on:click=move |_|vm.plan(Plan::default(),Page::Editor)>{icon("Plus")}"Crear rutina"</button>}.into_any()}
         else{let plans=if scheduled.is_empty(){b.plans.iter().take(2).collect()}else{scheduled};view!{<div class="stack">{plans.into_iter().map(|p|plan_row(vm,p)).collect_view()}</div>}.into_any()}}
         {b.active().is_none().then(||view!{<button class="secondary" on:click=move |_|vm.run(Action::Start)>{icon("Play")}"Entrenamiento libre"</button>})}
         <div class="line"><h2>"Última sesión"</h2><button class="link" on:click=move |_|vm.go(Page::History)>"Historial"{icon("ChevronRight")}</button></div>

@@ -1,3 +1,4 @@
+mod chart;
 mod dashboard;
 mod history;
 use history::{elapsed, entry};
