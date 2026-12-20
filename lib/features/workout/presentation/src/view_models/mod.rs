@@ -13,6 +13,7 @@ pub struct Vm<R: Repository> {
     pub invalid: RwSignal<&'static str>,
     pub book: RwSignal<Book>,
     pub page: RwSignal<Page>,
+    pub weeks_ago: RwSignal<u32>,
     pub ready: RwSignal<bool>,
     pub busy: RwSignal<bool>,
     pub syncing: RwSignal<bool>,
@@ -37,6 +38,7 @@ impl<R: Repository> Vm<R> {
             invalid: RwSignal::new(""),
             book: RwSignal::new(Book::default()),
             page: RwSignal::new(Page::Home),
+            weeks_ago: RwSignal::new(0),
             ready: RwSignal::new(false),
             busy: RwSignal::new(false),
             syncing: RwSignal::new(false),
@@ -61,6 +63,7 @@ impl<R: Repository> Vm<R> {
         self.invalid.set("");
         self.error.set("");
         self.message.set("");
+        self.weeks_ago.set(0);
         self.page.set(page);
         window().scroll_to_with_x_and_y(0., 0.);
     }

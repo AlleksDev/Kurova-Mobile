@@ -33,9 +33,10 @@ pub(super) fn history(b: &Book) -> impl IntoView + use<> {
 pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
     let now = Date::new_0();
     let today = ((now.get_day() + 6) % 7) as usize;
+    let offset = vm.weeks_ago.get();
     let monday = Date::new(&now);
     monday.set_hours(12);
-    monday.set_time(monday.get_time() - today as f64 * 86400000.);
+    monday.set_time(monday.get_time() - (today as f64 + offset as f64 * 7.) * 86400000.);
     let mut counts = [0; 7];
     let mut total = 0;
     let mut seconds = 0;
@@ -75,17 +76,20 @@ pub(super) fn home<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R>
         .collect::<Vec<_>>();
     let latest = b.sessions.iter().rev().find(|s| s.finished.is_some());
     view! {
-    <div class="line"><h2>"Esta semana"</h2><small>{format!("{} – {}",dates[0].get_date(),date(dates[6].get_time() as i64))}</small></div>
-    <article class="summary">
-    <div class="week">{dates.iter().enumerate().map(|(i,d)|view!{<div class:today=(i==today) class:trained=(counts[i]>0) aria-label=format!("{}, {} sesiones",date(d.get_time()as i64),counts[i])><small>{if i==today{"Hoy"}else{DAYS[i]}}</small><b>{d.get_date()}</b>{if counts[i]>0{icon("Check").into_any()}else{view!{<span></span>}.into_any()}}</div>}).collect_view()}</div>
-    <div class="metrics">{[("Dumbbell","Sesiones",total.to_string()),("Clock3","Tiempo",if seconds<60{format!("{seconds} s")}else{format!("{} min",seconds/60)}),("ListChecks","Series",sets.to_string()),("ChartNoAxesCombined","Volumen",format!("{volume:.1} {}",unit(b.pounds)))].map(|(ico,label,value)|view!{<div><small>{icon(ico)}{label}</small><strong>{value}</strong></div>})}</div>
-    </article>
-    <div class="line"><h2>{if b.active().is_some(){"En curso"}else if !scheduled.is_empty(){"Para hoy"}else{"Mis rutinas"}}</h2><button class="link" on:click=move |_|vm.go(Page::Plans)>"Ver todas"{icon("ChevronRight")}</button></div>
-    {if let Some(s)=b.active(){view!{<button class="primary" on:click=move |_|vm.go(Page::Session)>{icon("Play")}"Continuar sesión"</button><p>{format!("{} · {} series",b.live.title(),s.sets.len())}</p>}.into_any()}
-    else if b.plans.is_empty(){view!{<button class="primary" on:click=move |_|vm.plan(Plan::default(),Page::Editor)>{icon("Plus")}"Crear rutina"</button>}.into_any()}
-    else{let plans=if scheduled.is_empty(){b.plans.iter().take(2).collect()}else{scheduled};view!{<div class="stack">{plans.into_iter().map(|p|plan_row(vm,p)).collect_view()}</div>}.into_any()}}
-    {b.active().is_none().then(||view!{<button class="secondary" on:click=move |_|vm.run(Action::Start)>{icon("Play")}"Entrenamiento libre"</button>})}
-    <div class="line"><h2>"Última sesión"</h2><button class="link" on:click=move |_|vm.go(Page::History)>"Historial"{icon("ChevronRight")}</button></div>
-    {latest.map(|s|entry(s,b.pounds))}{latest.is_none().then(||view!{<p>"Tu resumen aparecerá al terminar el primer entrenamiento."</p>})}
-    }
+        <div class="line period"><h2>{if offset==0{"Esta semana"}else{"Semana"}}</h2>
+    <div class="tools"><button aria-label="Semana anterior" on:click=move |_|vm.weeks_ago.update(|n|*n+=1)>{icon("ChevronRight")}</button>
+    <small>{format!("{} – {}",date(dates[0].get_time()as i64).split_whitespace().take(2).collect::<Vec<_>>().join(" "),date(dates[6].get_time()as i64))}</small>
+    <button aria-label="Semana siguiente" disabled={offset==0} on:click=move |_|vm.weeks_ago.update(|n|*n=n.saturating_sub(1))>{icon("ChevronRight")}</button></div></div>
+        <article class="summary">
+        <div class="week">{dates.iter().enumerate().map(|(i,d)|view!{<div class:today=(i==today&&offset==0) class:trained=(counts[i]>0) aria-label=format!("{}, {} sesiones",date(d.get_time()as i64),counts[i])><small>{if i==today&&offset==0{"Hoy"}else{DAYS[i]}}</small><b>{d.get_date()}</b>{if counts[i]>0{icon("Check").into_any()}else{view!{<span></span>}.into_any()}}</div>}).collect_view()}</div>
+        <div class="metrics">{[("Dumbbell","Sesiones",total.to_string()),("Clock3","Tiempo",if seconds<60{format!("{seconds} s")}else{format!("{} min",seconds/60)}),("ListChecks","Series",sets.to_string()),("ChartNoAxesCombined","Volumen",format!("{volume:.1} {}",unit(b.pounds)))].map(|(ico,label,value)|view!{<div><small>{icon(ico)}{label}</small><strong>{value}</strong></div>})}</div>
+        </article>
+        <div class="line"><h2>{if b.active().is_some(){"En curso"}else if !scheduled.is_empty(){"Para hoy"}else{"Mis rutinas"}}</h2><button class="link" on:click=move |_|vm.go(Page::Plans)>"Ver todas"{icon("ChevronRight")}</button></div>
+        {if let Some(s)=b.active(){view!{<button class="primary" on:click=move |_|vm.go(Page::Session)>{icon("Play")}"Continuar sesión"</button><p>{format!("{} · {} series",b.live.title(),s.sets.len())}</p>}.into_any()}
+        else if b.plans.is_empty(){view!{<button class="primary" on:click=move |_|vm.plan(Plan::default(),Page::Editor)>{icon("Plus")}"Crear rutina"</button>}.into_any()}
+        else{let plans=if scheduled.is_empty(){b.plans.iter().take(2).collect()}else{scheduled};view!{<div class="stack">{plans.into_iter().map(|p|plan_row(vm,p)).collect_view()}</div>}.into_any()}}
+        {b.active().is_none().then(||view!{<button class="secondary" on:click=move |_|vm.run(Action::Start)>{icon("Play")}"Entrenamiento libre"</button>})}
+        <div class="line"><h2>"Última sesión"</h2><button class="link" on:click=move |_|vm.go(Page::History)>"Historial"{icon("ChevronRight")}</button></div>
+        {latest.map(|s|entry(s,b.pounds))}{latest.is_none().then(||view!{<p>"Tu resumen aparecerá al terminar el primer entrenamiento."</p>})}
+        }
 }

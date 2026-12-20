@@ -68,6 +68,10 @@ await shot('settings')
 await p.reload();await title('Inicio')
 if(await p.locator('html').getAttribute('data-theme')!==(colorScheme==='dark'?'light':'dark'))throw Error('theme')
 await shot('dashboard')
+await click('Semana anterior')
+await p.locator('.metrics strong').first().getByText('0',{exact:true}).waitFor()
+await click('Semana siguiente')
+await p.locator('.metrics strong').first().getByText('1',{exact:true}).waitFor()
 await click('Rutinas');await click(/^Espalda/)
 await btn(/^Press de banca/).waitFor()
 await click('Eliminar rutina')
@@ -84,4 +88,3 @@ await p.close()
 }
 }finally{await browser.close();server.close()}
 })
-

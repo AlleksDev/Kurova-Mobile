@@ -141,3 +141,32 @@ body:has(main) #boot{display:none}
 @media(max-width:365px){.pose{width:38px;height:38px}.choice{gap:8px;padding:10px}.units button{flex-direction:column;gap:4px;padding:8px 0}.metrics strong{font-size:1.16rem}.days{gap:2px}.link{font-size:.8rem}nav button{font-size:.68rem}.row{gap:6px}}
 @media(max-height:480px){nav,.savebar{position:static;transform:none}main{padding-bottom:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Agarre uses a slanted cut as the active marker, leaving surfaces neutral. */
+header h1:first-child:before{content:"";display:inline-block;height:.86em;width:3px;transform:skewX(-19deg);border-inline:3px solid var(--accent);margin:0 10px 0 3px}
+.period .tools{margin-right:-12px}
+.period button:first-child i{transform:rotate(180deg)}
+.period button i{width:17px;height:17px}
+.period small{text-align:center}
+.period{flex-wrap:wrap;gap:0}
+.metrics strong{letter-spacing:-.02em}
+@media(max-width:370px){.period .tools{margin-right:-10px}.period small{font-size:.72rem}.period h2{font-size:.92rem}}
+@media(max-height:670px){
+header{min-height:48px;margin-bottom:6px}
+.detail-title{margin:0}
+.illustration{padding:6px}
+.illustration img{height:clamp(84px,17vh,114px)}
+.clocks{margin:6px 0}
+.target .line{margin:0 0 4px;min-height:34px}
+.target .fields{margin-bottom:6px}
+.target input:not([type=checkbox]){margin-top:3px;min-height:44px;padding:7px 10px}
+.target button{margin:8px 0 0;min-height:44px}
+}
+
+
+@media(max-height:670px){
+.summary{padding:12px}
+.metrics{row-gap:10px;padding-top:12px;margin-top:10px}
+.summary+.line{margin:6px 0 0}
+.summary+.line+button{margin-top:4px}
+}
