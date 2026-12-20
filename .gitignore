@@ -13,3 +13,8 @@
 .vscode/
 .DS_Store
 Thumbs.db
+
+/ui/dist/
+/src-tauri/gen/*
+!/src-tauri/gen/android/
+/node_modules/

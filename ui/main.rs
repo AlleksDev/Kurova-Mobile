@@ -1,2 +1,4 @@
-// Entrada de Leptos pendiente del hito de plataforma.
-fn main() {}
+fn main() {
+    #[cfg(target_arch = "wasm32")]
+    kurova_core_di::mount()
+}
