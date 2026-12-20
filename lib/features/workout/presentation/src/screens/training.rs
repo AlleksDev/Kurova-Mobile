@@ -1,6 +1,6 @@
 use super::*;
 use std::time::Duration;
-fn duration(seconds: i64) -> String {
+pub(super) fn duration(seconds: i64) -> String {
     let n = seconds.max(0);
     format!("{:02}:{:02}", n / 60, n % 60)
 }
@@ -18,24 +18,7 @@ pub(super) fn clocks<R: Repository>(vm: Vm<R>, s: &Session, b: &Book) -> impl In
     view! {
     <div class="clocks"><button class="clock" aria-label={if paused>0{"Reanudar sesión"}else{"Pausar sesión"}} on:click=move |_|vm.run(if paused>0{Action::Resume}else{Action::Pause})>
     {icon(if paused>0{"Play"}else{"Pause"})}{move||duration(((if paused>0{paused}else{tick.get()})-start)/1000)}</button>
-    {move||if remaining()>0{view!{<button class="link clock" on:click=move |_|vm.run(Action::StopRest)>{icon("Timer")}"Descanso "{duration(remaining())}{icon("X")}</button>}.into_any()}else{view!{<button class="link" on:click=move |_|vm.go(Page::Settings)>{icon("Timer")}{if deadline>0{"Descanso listo"}else{"Descanso"}}</button>}.into_any()}}</div>
-    }
-}
-pub(super) fn routine<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
-    let chosen = RwSignal::new(b.routine.clone());
-    let saved = b.routine.clone();
-    let dirty = Memo::new(move |_| chosen.get() != saved);
-    view! {
-    <button class="link" on:click=move |_|vm.go(Page::Home)>{icon("ArrowLeft")}"Inicio"</button>
-    <h1>"Mi rutina"</h1><p>"Elige ejercicios en el orden en que quieras hacerlos."</p>
-    <div class="plans">{[("Cuerpo completo",vec!["Sentadilla","Press de banca","Remo con mancuerna"]),("Sin equipo",vec!["Flexiones","Zancadas","Sentadilla"])].map(|(label,names)|view!{
-    <button on:click=move |_|chosen.set(names.iter().map(|s|s.to_string()).collect())>{label}</button>})}</div>
-    <div class="line"><h2>{move||format!("Elegidos · {}",chosen.with(Vec::len))}</h2><button class="link" on:click=move |_|chosen.set(vec![])>"Limpiar"</button></div>
-    {find("").map(|name|view!{
-    <button class="choice" aria-pressed=move||chosen.with(|v|v.iter().any(|x|x==name)).to_string() on:click=move |_|chosen.update(|items|if let Some(i)=items.iter().position(|x|x==name){items.remove(i);}else{items.push(name.into())})>
-    {pose(name)}<span>{name}</span>{move||chosen.with(|v|v.iter().position(|x|x==name).map(|i|format!("{:02}",i+1)).unwrap_or_default())}{icon("Plus")}</button>
-    }).collect_view()}
-    <div class="savebar"><button class="primary" disabled=move||!dirty.get()||vm.busy.get() on:click=move |_|vm.run(Action::Routine(chosen.get_untracked()))>{icon("Check")}"Guardar rutina"</button></div>
+    {move||if remaining()>0{view!{<button class="link clock" on:click=move |_|vm.run(Action::StopRest)>{icon("Timer")}"Descanso "{duration(remaining())}{icon("X")}</button>}.into_any()}else{view!{<span>{if deadline>0{"Descanso listo"}else if paused>0{"En pausa"}else{"En curso"}}</span>}.into_any()}}</div>
     }
 }
 pub(super) fn preferences<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
@@ -43,9 +26,9 @@ pub(super) fn preferences<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView +
     let current = b.gym.clone();
     let name = RwSignal::new(current.clone());
     view! {<section class="setting">
-    <label for="rest">{icon("Timer")}"Descanso entre series"</label><div class="select"><select id="rest" on:change=move|e|if let Ok(n)=event_target_value(&e).parse(){vm.run(Action::Rest(n))}>
+    <label for="rest">{icon("Timer")}"Descanso predeterminado"</label><div class="select"><select id="rest" on:change=move|e|if let Ok(n)=event_target_value(&e).parse(){vm.run(Action::Rest(n))}>
     {[0u16,30,45,60,90,120,180,240,300].map(|n|view!{<option selected={rest==n} value=n.to_string()>{if n==0{"Desactivado".into()}else{duration(n as i64)}}</option>})}</select>{icon("ChevronDown")}</div>
-    <p>"Comienza al guardar cada serie."</p>
+    <p>"Para ejercicios nuevos. Puedes ajustarlo en cada ejercicio."</p>
     </section><section class="setting">
     <label for="gym">{icon("MapPin")}"Gimnasio habitual"</label>
     <form class="inline" on:submit=move |e|{e.prevent_default();vm.run(Action::Gym(name.get_untracked()))}>

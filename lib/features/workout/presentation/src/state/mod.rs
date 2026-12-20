@@ -1,8 +1,12 @@
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Page {
     Home,
     Session,
     History,
     Settings,
-    Routine,
+    Plans,
+    Editor,
+    Preview,
+    Picker,
+    Detail,
 }
