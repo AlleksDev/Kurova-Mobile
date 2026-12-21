@@ -56,8 +56,11 @@ pub fn apply(
         }
         Action::SavePlan(mut p) if p.valid() => {
             p.name = p.name.trim().into();
+            p.description = p.description.trim().into();
+            p.updated_ms = Some(now);
             if p.id.is_empty() {
                 p.id = id();
+                p.created_ms = Some(now);
                 book.plans.push(p)
             } else {
                 let i = book
@@ -65,6 +68,7 @@ pub fn apply(
                     .iter()
                     .position(|old| old.id == p.id)
                     .ok_or("Rutina no disponible.")?;
+                p.created_ms = book.plans[i].created_ms;
                 book.plans[i] = p
             }
         }
@@ -298,4 +302,34 @@ fn routine_snapshot_survives_edit_and_delete() {
     assert_eq!(b.sessions[0].routine.as_deref(), Some("Torso"));
     assert_eq!(b.sessions[0].paused_ms, Some(1000));
     assert_eq!(b.sessions[0].sets.len(), 3);
+}
+
+#[test]
+fn planned_volume_and_independent_copies() {
+    let mut b = Book::default();
+    let mut p = Plan {
+        items: vec![b.target("Flexiones")],
+        ..Default::default()
+    };
+    assert_eq!(p.weekly_sets(), None);
+    p.goal = "n/a".into();
+    assert!(!p.valid());
+    p.goal = "Fuerza".into();
+    p.description = "a".repeat(241);
+    assert!(!p.valid());
+    p.description.clear();
+    p.days = 0b1000001;
+    assert_eq!(p.weekly_sets(), Some(6));
+    apply(&mut b, 0, Action::SavePlan(p), 123, || "first".into()).unwrap();
+    let mut copy = b.plans[0].duplicate();
+    assert_eq!(copy.created_ms, None);
+    copy.days = 1;
+    apply(&mut b, 1, Action::SavePlan(copy), 234, || "second".into()).unwrap();
+    let mut edit = b.plans[1].clone();
+    edit.created_ms = Some(12);
+    apply(&mut b, 2, Action::SavePlan(edit), 345, String::new).unwrap();
+    assert_eq!(b.plans[0].weekly_sets(), Some(6));
+    assert_eq!(b.plans[1].weekly_sets(), Some(3));
+    assert_eq!(b.plans[1].created_ms, Some(234));
+    assert_eq!(b.plans[1].updated_ms, Some(345));
 }

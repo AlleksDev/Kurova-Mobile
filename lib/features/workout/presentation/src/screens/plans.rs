@@ -14,7 +14,7 @@ pub(super) fn plan_row<R: Repository>(vm: Vm<R>, p: &Plan) -> impl IntoView + us
     let plan = p.clone();
     let n = p.items.len();
     view! {<button class="plan choice" on:click=move |_|vm.plan(plan.clone(),Page::Preview)>
-    {p.items.first().map(|t|pose(&t.exercise))}<span><b>{p.title()}</b><small>{format!("{} · {n} {}",schedule(p),if n==1{"ejercicio"}else{"ejercicios"})}</small></span>{icon("ChevronRight")}</button>}
+    {p.items.first().map(|t|pose(&t.exercise))}<span><b>{p.title()}</b>{(!p.goal.is_empty()).then(||view!{<small class="goal">{p.goal.clone()}</small>})}<small>{format!("{} · {n} {}",schedule(p),if n==1{"ejercicio"}else{"ejercicios"})}</small></span>{icon("ChevronRight")}</button>}
 }
 pub(super) fn library<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
     view! {
@@ -40,12 +40,30 @@ pub(super) fn preview<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use
     let key = p.id.clone();
     let del = key.clone();
     let active = b.active().is_some();
+    let copy = p.duplicate();
+    let weekly = p.weekly_sets();
     view! {
-    <h2 class="heading">{p.title()}</h2><p>{schedule(&p)}</p>
-    <div class="line"><h2>{format!("Ejercicios · {}",p.items.len())}</h2><small>{format!("{} series",p.items.iter().map(|t|t.series).sum::<u16>())}</small></div>
+    <article class="plan-brief">
+        <div class="eyebrow">{icon("CalendarDays")}{schedule(&p)}</div>
+        <h2 class="heading">{p.title()}</h2>
+        {(!p.goal.is_empty()).then(||view!{<b class="goal">{p.goal.clone()}</b>})}
+        {(!p.description.is_empty()).then(||view!{<p>{p.description.clone()}</p>})}
+        <div class="dose">
+            <span><b>{p.items.len()}</b><small>"Ejercicios"</small></span>
+            <span><b>{p.sets_per_session()}</b><small>"Series por sesión"</small></span>
+            {weekly.map(|n|view!{<span><b>{n}</b><small>"Series por semana"</small></span>})}
+        </div>
+    </article>
+    <h2>"Ejercicios"</h2>
     <div class="stack">{p.items.iter().enumerate().map(|(i,t)|item(vm,Page::Preview,i,t,b.pounds,None)).collect_view()}</div>
-    <button class="link danger" on:click=move |_|if confirm("¿Eliminar la rutina? Las sesiones y el historial se conservarán."){vm.run(Action::DeletePlan(del.clone()))}>{icon("Trash2")}"Eliminar rutina"</button>
-    <div class="savebar"><button class="primary" on:click=move |_|if active{vm.go(Page::Session)}else{vm.run(Action::Begin(key.clone()))}>{icon("Play")}{if active{"Volver a sesión activa"}else{"Iniciar rutina"}}</button></div>
+    <details class="manage">
+        <summary>{icon("SlidersHorizontal")}"Gestionar rutina"{icon("ChevronDown")}</summary>
+        {p.created_ms.map(|ms|view!{<small>{format!("Creada el {}",date(ms))}</small>})}
+        {p.updated_ms.filter(|ms|Some(*ms)!=p.created_ms).map(|ms|view!{<small>{format!("Última edición · {}",date(ms))}</small>})}
+        <button class="link" on:click=move |_|vm.plan(copy.clone(),Page::Editor)>{icon("Copy")}"Duplicar rutina"</button>
+        <button class="link danger" on:click=move |_|if confirm("¿Eliminar la rutina? Las sesiones y el historial se conservarán."){vm.run(Action::DeletePlan(del.clone()))}>{icon("Trash2")}"Eliminar rutina"</button>
+    </details>
+    <div class="savebar"><button class="primary" disabled=move||vm.busy.get() on:click=move |_|if active{vm.go(Page::Session)}else{vm.run(Action::Begin(key.clone()))}>{icon("Play")}{if active{"Volver a sesión activa"}else{"Iniciar rutina"}}</button></div>
     }
 }
 fn item<R: Repository>(
@@ -122,21 +140,40 @@ pub(super) fn session<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use
 pub(super) fn editor<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
     let d = vm.draft;
     let lb = b.pounds;
+    let organize = RwSignal::new(false);
+    let movements = Memo::new(move |_| d.with(|p| p.items.clone()));
+    let meta = d.with_untracked(|p| !p.goal.is_empty() || !p.description.is_empty());
     view! {
     <label>"Nombre (opcional)"<input maxlength="60" placeholder="Ej. Pierna y glúteos" prop:value=move||d.with(|p|p.name.clone()) on:input=move|e|d.update(|p|p.name=event_target_value(&e))/></label>
-    <h2>"Días de entrenamiento"</h2>
-    <div class="days">{DAYS.into_iter().enumerate().map(|(i,name)|view!{<button aria-pressed=move||d.with(|p|p.days&(1<<i)!=0).to_string() on:click=move |_|d.update(|p|p.days^=1<<i)>{name}</button>}).collect_view()}</div>
-    <p>"Deja los días sin marcar para entrenar cuando quieras."</p>
-    <div class="line"><h2>"Ejercicios"</h2><small>{move||d.with(|p|p.items.len())}" / 12"</small></div>
-    {move||{let items=d.with(|p|p.items.clone());let n=items.len();
+    <h2 id="day-label">"Días de entrenamiento"</h2>
+    <div class="days" role="group" aria-labelledby="day-label">{DAYS.into_iter().enumerate().map(|(i,name)|view!{<button aria-pressed=move||d.with(|p|p.days&(1<<i)!=0).to_string() on:click=move |_|d.update(|p|p.days^=1<<i)>{name}</button>}).collect_view()}</div>
+    <p>{move||d.with(|p| match (p.days.count_ones(),p.weekly_sets()) {
+        (0,_)=>"Sin día fijo. Entrena cuando quieras.".into(),
+        (n,Some(sets)) if sets>0=>format!("{n} {} · {sets} {} por semana",if n==1{"día"}else{"días"},if sets==1{"serie"}else{"series"}),
+        _=>"Puedes marcar más de un día.".into()
+    })}</p>
+    <details class="plan-options" open=meta>
+        <summary>{icon("Target")}<span>"Objetivo y descripción"<small>"Opcional"</small></span>{icon("ChevronDown")}</summary>
+        <label>"Objetivo"<span class="select">
+        <select on:change=move|e|d.update(|p|p.goal=event_target_value(&e))>
+            <option value="">"Sin definir"</option>
+            {kurova_workout_domain::entities::GOALS.map(|goal|view!{<option selected=d.with_untracked(|p|p.goal==goal) value=goal>{goal}</option>})}
+        </select>{icon("ChevronDown")}</span></label>
+        <label>"Descripción"<textarea rows="3" maxlength="240" placeholder="Enfoque o indicaciones para esta rutina" prop:value=move||d.with(|p|p.description.clone()) on:input=move|e|d.update(|p|p.description=event_target_value(&e))></textarea></label>
+        <small>{move||d.with(|p|p.description.encode_utf16().count())}" / 240"</small>
+    </details>
+    <div class="line"><h2>"Ejercicios · "{move||movements.with(Vec::len)}" / 12"</h2>
+    {move||(!movements.with(Vec::is_empty)).then(||view!{<button class="link" aria-pressed=move||organize.get().to_string() on:click=move |_|organize.update(|v|*v=!*v)>{move||if organize.get(){"Listo"}else{"Organizar"}}</button>})}</div>
+    {move||{let items=movements.get();let n=items.len();
     if n==0{view!{<div class="templates"><p>"Empieza con una plantilla o elige tus ejercicios."</p>
     {[("Cuerpo completo",["Sentadilla","Press de banca","Remo con mancuerna"]),("Sin equipo",["Flexiones","Zancadas","Sentadilla"])].map(|(title,list)|view!{<button class="choice" on:click=move |_|d.update(|p|p.items=vm.book.with_untracked(|b|list.iter().map(|name|b.target(name)).collect()))>{pose(list[0])}<span>{title}</span>{icon("Plus")}</button>})}</div>}.into_any()}
     else{items.iter().enumerate().map(|(i,t)|view!{<div class="sort">{item(vm,Page::Editor,i,t,lb,None)}
-    <div class="tools"><button aria-label="Subir" disabled={i==0} on:click=move |_|d.update(|p|p.items.swap(i,i-1))>{icon("ArrowUp")}</button>
-    <button aria-label="Bajar" disabled={i+1==n} on:click=move |_|d.update(|p|p.items.swap(i,i+1))>{icon("ArrowDown")}</button>
-    <button aria-label="Quitar" on:click=move |_|d.update(|p|{p.items.remove(i);})>{icon("X")}</button></div></div>}).collect_view().into_any()}}}
-    <button class="secondary" disabled=move||d.with(|p|p.items.len()==12) on:click=move |_|vm.pick(Page::Editor,None)>{icon("Plus")}"Añadir ejercicio"</button>
-    <div class="savebar"><button class="primary" disabled=move||vm.busy.get()||!d.with(Plan::valid) on:click=move |_|vm.run(Action::SavePlan(d.get_untracked()))>{icon("Check")}"Guardar rutina"</button></div>
+    <div class="tools" hidden=move||!organize.get()><button aria-label=format!("Subir {}",t.exercise) disabled={i==0} on:click=move |_|d.update(|p|p.items.swap(i,i-1))>{icon("ArrowUp")}</button>
+    <button aria-label=format!("Bajar {}",t.exercise) disabled={i+1==n} on:click=move |_|d.update(|p|p.items.swap(i,i+1))>{icon("ArrowDown")}</button>
+    <button aria-label=format!("Quitar {}",t.exercise) on:click=move |_|{d.update(|p|{p.items.remove(i);});if n==1{organize.set(false)}}>{icon("X")}</button></div></div>}).collect_view().into_any()}}}
+    <button class="secondary" disabled=move||movements.with(Vec::len)==12 on:click=move |_|vm.pick(Page::Editor,None)>{icon("Plus")}"Añadir ejercicio"</button>
+    <div class="savebar">{move||d.with(|p|if p.items.is_empty(){Some("Añade al menos un ejercicio.")}else if p.sets_per_session()>200{Some("Reduce el total a 200 series por sesión.")}else{None}).map(|hint|view!{<small>{hint}</small>})}
+    <button class="primary" disabled=move||vm.busy.get()||!d.with(Plan::valid) on:click=move |_|vm.run(Action::SavePlan(d.get_untracked()))>{icon("Check")}"Guardar rutina"</button></div>
     }
 }
 pub(super) fn picker<R: Repository>(vm: Vm<R>) -> impl IntoView + use<R> {

@@ -243,6 +243,14 @@ pub struct PlanData {
     id: String,
     name: String,
     days: u8,
+    #[serde(default)]
+    goal: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    created_ms: Option<i64>,
+    #[serde(default)]
+    updated_ms: Option<i64>,
     items: Vec<TargetData>,
 }
 #[derive(Serialize, Deserialize)]
@@ -259,6 +267,10 @@ impl From<Plan> for PlanData {
             id: v.id,
             name: v.name,
             days: v.days,
+            goal: v.goal,
+            description: v.description,
+            created_ms: v.created_ms,
+            updated_ms: v.updated_ms,
             items: v.items.into_iter().map(Into::into).collect(),
         }
     }
@@ -269,6 +281,10 @@ impl From<PlanData> for Plan {
             id: v.id,
             name: v.name,
             days: v.days,
+            goal: v.goal,
+            description: v.description,
+            created_ms: v.created_ms,
+            updated_ms: v.updated_ms,
             items: v.items.into_iter().map(Into::into).collect(),
         }
     }

@@ -83,6 +83,11 @@ pub struct Plan {
     pub name: String,
     /// Monday is bit zero. Zero means no fixed schedule.
     pub days: u8,
+    /// Empty for an unclassified routine. Never inferred from the exercise names.
+    pub goal: String,
+    pub description: String,
+    pub created_ms: Option<i64>,
+    pub updated_ms: Option<i64>,
     pub items: Vec<Target>,
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -141,7 +146,34 @@ impl Book {
         }
     }
 }
+pub const GOALS: [&str; 5] = [
+    "Fuerza",
+    "Hipertrofia",
+    "Resistencia",
+    "Acondicionamiento",
+    "Fitness general",
+];
 impl Plan {
+    pub fn sets_per_session(&self) -> usize {
+        self.items.iter().map(|t| usize::from(t.series)).sum()
+    }
+    pub fn weekly_sets(&self) -> Option<usize> {
+        (self.days != 0).then(|| self.days.count_ones() as usize * self.sets_per_session())
+    }
+    /// A copy stays in the editor until explicitly saved. Never reuse its source ID.
+    pub fn duplicate(&self) -> Self {
+        Self {
+            name: format!("Copia de {}", self.title())
+                .chars()
+                .take(60)
+                .collect(),
+            days: self.days,
+            items: self.items.clone(),
+            description: self.description.clone(),
+            goal: self.goal.clone(),
+            ..Default::default()
+        }
+    }
     pub fn title(&self) -> String {
         if !self.name.is_empty() {
             return self.name.clone();
@@ -158,6 +190,12 @@ impl Plan {
     }
     pub fn valid(&self) -> bool {
         self.days < 128
+            && (self.goal.is_empty() || GOALS.contains(&self.goal.as_str()))
+            && self.description.chars().count() <= 240
+            && !self
+                .description
+                .chars()
+                .any(|c| c.is_control() && c != '\n')
             && self.name.chars().count() <= 60
             && !self.name.contains(char::is_control)
             && !self.items.is_empty()
@@ -170,11 +208,6 @@ impl Plan {
                     && crate::use_cases::find("").any(|n| n == t.exercise)
                     && !self.items[..i].iter().any(|a| a.exercise == t.exercise)
             })
-            && self
-                .items
-                .iter()
-                .map(|t| usize::from(t.series))
-                .sum::<usize>()
-                <= 200
+            && self.sets_per_session() <= 200
     }
 }

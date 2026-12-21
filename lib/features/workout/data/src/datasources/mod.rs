@@ -258,6 +258,8 @@ fn plan_roundtrip() {
     let b = Book::default();
     let plan = Plan {
         name: "Pierna".into(),
+        goal: "Fuerza".into(),
+        description: "  Tarde  ".into(),
         days: 2,
         items: vec![b.target("Sentadilla")],
         ..Default::default()
@@ -286,6 +288,9 @@ fn plan_roundtrip() {
     assert_eq!(b.notes["Sentadilla"], "Banco 2");
     assert_eq!(b.rest_end, 0);
     assert_eq!(b.plans[0].days, 2);
+    assert_eq!(b.plans[0].description, "Tarde");
+    assert_eq!(b.plans[0].goal, "Fuerza");
+    assert!(b.plans[0].created_ms.is_some());
     assert_eq!(b.sessions.len(), 1);
     assert_eq!(b.sessions[0].sets.len(), 3);
     assert_eq!(b.sessions[0].routine.as_deref(), Some("Pierna"));
