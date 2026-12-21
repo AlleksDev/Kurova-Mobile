@@ -179,10 +179,10 @@ pub(super) fn editor<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<
 pub(super) fn picker<R: Repository>(vm: Vm<R>) -> impl IntoView + use<R> {
     let from = vm.origin.get_untracked();
     let p = vm.current(from);
-    view! {<label>"Buscar ejercicio"<input type="search" placeholder="Nombre, músculo o alias" prop:value=move||vm.search.get() on:input=move|e|vm.search.set(event_target_value(&e))/></label>
+    view! {<label>"Buscar ejercicio"<input type="search" placeholder="Ejercicio, músculo o equipo" prop:value=move||vm.search.get() on:input=move|e|vm.search.set(event_target_value(&e))/></label>
     {(from==Page::Session&&vm.slot.get_untracked().is_some()).then(||view!{<p>"Solo cambiará esta sesión. Se conservarán las series registradas."</p>})}
     <div class="stack">{move||{let q=vm.search.get();let names=find(&q).collect::<Vec<_>>();
     if names.is_empty(){return view!{<p>"Sin resultados. Prueba otro nombre."</p>}.into_any()}
     names.into_iter().map(|name|{let used=p.items.iter().any(|t|t.exercise==name);
-    view!{<button class="choice" disabled=used on:click=move |_|vm.choose(name)>{pose(name)}<span>{name}</span>{icon(if used{"Check"}else{"Plus"})}</button>}}).collect_view().into_any()}}</div>}
+    view!{<button class="choice" aria-label=name disabled=used on:click=move |_|vm.choose(name)>{pose(name)}<span><b>{name}</b>{kurova_workout_domain::use_cases::movement(name).map(|m|view!{<small>{format!("{} · {}",m.group,m.equipment)}</small>})}</span>{icon(if used{"Check"}else{"Plus"})}</button>}}).collect_view().into_any()}}</div>}
 }

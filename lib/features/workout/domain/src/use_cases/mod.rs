@@ -1,5 +1,5 @@
 use crate::{entities::*, repositories::Repository};
-pub use kurova_catalog_domain::use_cases::find;
+pub use kurova_catalog_domain::use_cases::{find, movement};
 #[derive(Clone, Copy)]
 pub struct Log<R>(pub R);
 impl<R: Repository> Log<R> {

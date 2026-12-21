@@ -490,3 +490,8 @@ nav button[aria-current=page]:before{content:"";width:27px;height:3px;transform:
  .results .trend-title{margin-top:0;min-height:32px}
  .results .plot{height:190px}
 }
+
+.movement-meta{font-weight:600;margin-top:4px}
+.guide small{color:var(--accent)}
+.guide p{line-height:1.6;margin-bottom:8px}
+@media(max-width:365px){.movement-meta{font-size:.74rem}}

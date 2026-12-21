@@ -13,6 +13,7 @@ pub(super) fn exercise<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + us
     let slot = vm.slot.get_untracked();
     let t = vm.target.get_untracked();
     let name = t.exercise.clone();
+    let movement = kurova_workout_domain::use_cases::movement(&name);
     let lb = b.pounds;
     let s = b.active().filter(|_| live);
     let count = s.map_or(0, |s| t.count(s));
@@ -85,7 +86,9 @@ pub(super) fn exercise<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + us
     <button class="illustration" class:large=move||enlarged.get() aria-expanded=move||enlarged.get().to_string() aria-label="Ampliar o reducir ilustración" on:click=move |_|enlarged.update(|v|*v=!*v)>
     <img src=art(&name) alt=name.clone()/>{icon("Maximize2")}</button>
     <div class="detail-title"><div><small>{format!("Ejercicio {order} de {total}")}</small><h2>{name.clone()}</h2></div>
+
     <button class="link" aria-label="Cambiar ejercicio" on:click=move |_|if !vm.dirty()||confirm("¿Cambiar el ejercicio sin guardar los cambios del formulario?"){vm.pick(origin,slot)}>{icon("ArrowLeftRight")}"Cambiar"</button></div>
+    {movement.map(|m|view!{<small class="movement-meta">{format!("{} · {}",m.group,m.equipment)}</small>})}
     </section>
     <form class="target" on:submit=move|e|{e.prevent_default();save(live)}>
     <h2>{move||if editing(){"Corregir serie".to_owned()}else if live{next.clone()}else{"Objetivos".to_owned()}}</h2>
@@ -119,6 +122,10 @@ pub(super) fn exercise<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + us
     })}
     <div class="extras">
     <details><summary>{icon("ChartNoAxesCombined")}"Evolución del ejercicio"{icon("ChevronDown")}</summary>{chart::chart(b,i64::MAX,Some(&name))}</details>
+    {movement.map(|m|view!{<details class="guide"><summary>{icon("BookOpen")}"Guía del movimiento"{icon("ChevronDown")}</summary>
+        <small>{format!("{} · {}",m.group,m.equipment)}</small>
+        <p>{m.description}</p>
+        </details>})}
     <details open=vm.note_changed()><summary>{icon("Pencil")}"Mis anotaciones"{icon("ChevronDown")}</summary>
     <label>"Nota para este ejercicio"<textarea maxlength="500" rows="3" placeholder="Ej. Ajustar el asiento a la posición 4" prop:value=move||vm.note.get() on:input=move|e|vm.note.set(event_target_value(&e))></textarea></label>
     <p>"Solo en este dispositivo."</p>
