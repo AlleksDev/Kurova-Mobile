@@ -1,12 +1,12 @@
 # Kurova Mobile · bitácora de fuerza
 
-Inicio muestra el saludo, la racha y la semana de entrenamiento. La gráfica reúne el peso máximo, las repeticiones y las series como porcentajes de sus máximos visibles. Toca una fecha para consultar los valores y el volumen. Puedes ver 12 sesiones, 30 o todo el historial.
+Inicio muestra el saludo y la semana. Prioriza la sesión abierta y permite elegir o iniciar la próxima rutina. La gráfica reúne el peso máximo, las repeticiones y las series como porcentajes de sus máximos visibles. Toca una fecha para consultar los valores y el volumen. Puedes ver 12 sesiones, 30 o todo el historial.
 
-En Perfil encontrarás el calendario de actividad y los totales. Toca un día para ver sus sesiones. Desde Perfil → Ajustes puedes personalizar el nombre local, las unidades, la apariencia y el respaldo.
+En Perfil encontrarás el calendario de actividad y los totales. Toca un día para ver sus sesiones. El lápiz junto a las iniciales permite editar el nombre y una meta opcional de días activos por semana. Ajustes reúne unidades, apariencia, descanso, sede y respaldo.
 
-En Rutinas puedes crear planes con nombre y días opcionales. Abre un ejercicio para ampliar su ilustración y elegir peso, repeticiones, series y descanso. Guarda la plantilla y pulsa Iniciar rutina. Durante la sesión pulsa una fila para registrar o corregir series, iniciar el descanso o guardar una anotación local. Cambiar sustituye el ejercicio en la sesión sin modificar la plantilla. Al finalizar, Historial muestra fecha y duración. Ajustes permite seleccionar kg o lb y el tema del sistema, claro u oscuro.
+En Rutinas puedes crear planes con nombre, días, objetivo y descripción opcionales. Gestionar rutina permite duplicar o eliminar una plantilla. Busca ejercicios por nombre, equipo o grupo muscular. Abre un ejercicio para ampliar su ilustración y elegir peso, repeticiones, series y descanso. Guarda la plantilla y pulsa Iniciar rutina. Durante la sesión pulsa una fila para registrar o corregir series, iniciar el descanso o guardar una anotación local. Cambiar sustituye el ejercicio en la sesión sin modificar la plantilla. Al finalizar, Historial muestra fecha y duración. Ajustes permite seleccionar kg o lb y el tema del sistema, claro u oscuro.
 
-[Guía de uso y arquitectura](docs/mvp.md) · [Panel semanal](docs/progreso.png) · [Perfil](docs/perfil.png) · [Sesión](docs/sesion.png) · [Ficha](docs/ejercicio.png)
+[Análisis de las seis referencias y plan de implementación](docs/plan-implementacion.md) · [Rutina](docs/rutina.png) · [Guía de uso y arquitectura](docs/mvp.md) · [Panel semanal](docs/progreso.png) · [Perfil](docs/perfil.png) · [Sesión](docs/sesion.png) · [Ficha](docs/ejercicio.png)
 
 ## Desarrollo
 
