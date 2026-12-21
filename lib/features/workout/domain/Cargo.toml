@@ -9,3 +9,6 @@ workspace = true
 
 [lib]
 path = "src/lib.rs"
+
+[dependencies]
+kurova-catalog-domain={path="../../catalog/domain"}

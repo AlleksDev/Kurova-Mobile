@@ -9,3 +9,7 @@ workspace = true
 
 [lib]
 path = "src/lib.rs"
+
+[dependencies]
+kurova-workout-di={path="../../features/workout/di"}
+kurova-places-di={path="../../features/places/di"}

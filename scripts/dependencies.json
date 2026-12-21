@@ -1,0 +1,424 @@
+{
+  "kurova-profile-domain": [],
+  "kurova-profile-data": [
+    "kurova-profile-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-profile-presentation": [
+    "kurova-profile-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-profile-di": [
+    "kurova-profile-domain",
+    "kurova-profile-data",
+    "kurova-profile-presentation"
+  ],
+  "kurova-onboarding-domain": [
+    "kurova-profile-domain"
+  ],
+  "kurova-onboarding-data": [
+    "kurova-onboarding-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-onboarding-presentation": [
+    "kurova-onboarding-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-onboarding-di": [
+    "kurova-onboarding-domain",
+    "kurova-onboarding-data",
+    "kurova-onboarding-presentation"
+  ],
+  "kurova-catalog-domain": [],
+  "kurova-catalog-data": [
+    "kurova-catalog-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-catalog-presentation": [
+    "kurova-catalog-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-catalog-di": [
+    "kurova-catalog-domain",
+    "kurova-catalog-data",
+    "kurova-catalog-presentation"
+  ],
+  "kurova-workout-domain": [
+    "kurova-catalog-domain"
+  ],
+  "kurova-workout-data": [
+    "kurova-workout-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-workout-presentation": [
+    "kurova-workout-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-workout-di": [
+    "kurova-workout-domain",
+    "kurova-workout-data",
+    "kurova-workout-presentation"
+  ],
+  "kurova-history-domain": [
+    "kurova-workout-domain"
+  ],
+  "kurova-history-data": [
+    "kurova-history-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-history-presentation": [
+    "kurova-history-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-history-di": [
+    "kurova-history-domain",
+    "kurova-history-data",
+    "kurova-history-presentation"
+  ],
+  "kurova-activity-domain": [
+    "kurova-workout-domain"
+  ],
+  "kurova-activity-data": [
+    "kurova-activity-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-activity-presentation": [
+    "kurova-activity-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-activity-di": [
+    "kurova-activity-domain",
+    "kurova-activity-data",
+    "kurova-activity-presentation"
+  ],
+  "kurova-home-domain": [
+    "kurova-workout-domain",
+    "kurova-profile-domain"
+  ],
+  "kurova-home-data": [
+    "kurova-home-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-home-presentation": [
+    "kurova-home-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-home-di": [
+    "kurova-home-domain",
+    "kurova-home-data",
+    "kurova-home-presentation"
+  ],
+  "kurova-timers-domain": [],
+  "kurova-timers-data": [
+    "kurova-timers-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-timers-presentation": [
+    "kurova-timers-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-timers-di": [
+    "kurova-timers-domain",
+    "kurova-timers-data",
+    "kurova-timers-presentation"
+  ],
+  "kurova-gyms-domain": [],
+  "kurova-gyms-data": [
+    "kurova-gyms-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-gyms-presentation": [
+    "kurova-gyms-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-gyms-di": [
+    "kurova-gyms-domain",
+    "kurova-gyms-data",
+    "kurova-gyms-presentation"
+  ],
+  "kurova-routines-domain": [
+    "kurova-catalog-domain",
+    "kurova-gyms-domain"
+  ],
+  "kurova-routines-data": [
+    "kurova-routines-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-routines-presentation": [
+    "kurova-routines-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-routines-di": [
+    "kurova-routines-domain",
+    "kurova-routines-data",
+    "kurova-routines-presentation"
+  ],
+  "kurova-measurements-domain": [],
+  "kurova-measurements-data": [
+    "kurova-measurements-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-measurements-presentation": [
+    "kurova-measurements-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-measurements-di": [
+    "kurova-measurements-domain",
+    "kurova-measurements-data",
+    "kurova-measurements-presentation"
+  ],
+  "kurova-progress-domain": [
+    "kurova-workout-domain",
+    "kurova-measurements-domain"
+  ],
+  "kurova-progress-data": [
+    "kurova-progress-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-progress-presentation": [
+    "kurova-progress-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-progress-di": [
+    "kurova-progress-domain",
+    "kurova-progress-data",
+    "kurova-progress-presentation"
+  ],
+  "kurova-account-domain": [
+    "kurova-profile-domain"
+  ],
+  "kurova-account-data": [
+    "kurova-account-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-account-presentation": [
+    "kurova-account-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-account-di": [
+    "kurova-account-domain",
+    "kurova-account-data",
+    "kurova-account-presentation"
+  ],
+  "kurova-sync-domain": [
+    "kurova-account-domain"
+  ],
+  "kurova-sync-data": [
+    "kurova-sync-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-sync-presentation": [
+    "kurova-sync-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-sync-di": [
+    "kurova-sync-domain",
+    "kurova-sync-data",
+    "kurova-sync-presentation"
+  ],
+  "kurova-privacy-domain": [
+    "kurova-account-domain"
+  ],
+  "kurova-privacy-data": [
+    "kurova-privacy-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-privacy-presentation": [
+    "kurova-privacy-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-privacy-di": [
+    "kurova-privacy-domain",
+    "kurova-privacy-data",
+    "kurova-privacy-presentation"
+  ],
+  "kurova-places-domain": [
+    "kurova-gyms-domain"
+  ],
+  "kurova-places-data": [
+    "kurova-places-domain",
+    "kurova-core-storage",
+    "kurova-core-network",
+    "kurova-core-device",
+    "kurova-core-ipc",
+    "kurova-core-utils"
+  ],
+  "kurova-places-presentation": [
+    "kurova-places-domain",
+    "kurova-shared-theme",
+    "kurova-shared-layout",
+    "kurova-shared-widgets",
+    "kurova-shared-assets"
+  ],
+  "kurova-places-di": [
+    "kurova-places-domain",
+    "kurova-places-data",
+    "kurova-places-presentation"
+  ],
+  "kurova-core-network": [],
+  "kurova-core-storage": [],
+  "kurova-core-device": [],
+  "kurova-core-ipc": [],
+  "kurova-core-utils": [],
+  "kurova-shared-assets": [],
+  "kurova-shared-theme": [
+    "kurova-shared-assets"
+  ],
+  "kurova-shared-layout": [
+    "kurova-shared-assets",
+    "kurova-shared-theme"
+  ],
+  "kurova-shared-widgets": [
+    "kurova-shared-assets",
+    "kurova-shared-theme",
+    "kurova-shared-layout"
+  ],
+  "kurova-core-di": [
+    "kurova-profile-di",
+    "kurova-onboarding-di",
+    "kurova-catalog-di",
+    "kurova-workout-di",
+    "kurova-history-di",
+    "kurova-activity-di",
+    "kurova-home-di",
+    "kurova-timers-di",
+    "kurova-gyms-di",
+    "kurova-routines-di",
+    "kurova-measurements-di",
+    "kurova-progress-di",
+    "kurova-account-di",
+    "kurova-sync-di",
+    "kurova-privacy-di",
+    "kurova-places-di"
+  ],
+  "kurova-core-navigation": [
+    "kurova-profile-presentation",
+    "kurova-onboarding-presentation",
+    "kurova-catalog-presentation",
+    "kurova-workout-presentation",
+    "kurova-history-presentation",
+    "kurova-activity-presentation",
+    "kurova-home-presentation",
+    "kurova-timers-presentation",
+    "kurova-gyms-presentation",
+    "kurova-routines-presentation",
+    "kurova-measurements-presentation",
+    "kurova-progress-presentation",
+    "kurova-account-presentation",
+    "kurova-sync-presentation",
+    "kurova-privacy-presentation",
+    "kurova-places-presentation"
+  ],
+  "kurova-ui": [
+    "kurova-core-navigation",
+    "kurova-core-di"
+  ],
+  "kurova-native": [
+    "kurova-core-di"
+  ]
+}

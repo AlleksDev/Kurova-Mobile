@@ -10,3 +10,6 @@ workspace = true
 [[bin]]
 name = "kurova-ui"
 path = "main.rs"
+
+[dependencies]
+kurova-core-di={path="../lib/core/di"}

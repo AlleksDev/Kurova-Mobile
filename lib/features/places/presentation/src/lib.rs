@@ -1,5 +1,4 @@
-pub mod navigator;
+#[cfg(target_arch = "wasm32")]
 pub mod screens;
-pub mod state;
-pub mod view_models;
-pub mod widgets;
+#[cfg(target_arch = "wasm32")]
+mod view_models;
