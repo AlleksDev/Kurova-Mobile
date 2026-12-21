@@ -79,7 +79,7 @@ fn show<R: Repository>(vm: Vm<R>, b: &Book, page: Page) -> AnyView {
         Page::Profile => ("Perfil", None),
         Page::Settings => ("Ajustes", Some(Page::Profile)),
         Page::History => ("Historial", None),
-        Page::Preview => ("Rutina", Some(Page::Plans)),
+        Page::Preview => ("Rutina", Some(vm.plan_parent.get_untracked())),
         Page::Editor => (
             if creating {
                 "Nueva rutina"

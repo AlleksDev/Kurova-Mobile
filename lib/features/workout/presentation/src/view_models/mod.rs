@@ -21,6 +21,7 @@ pub struct Vm<R: Repository> {
     pub error: RwSignal<&'static str>,
     pub message: RwSignal<&'static str>,
     pub draft: RwSignal<Plan>,
+    pub plan_parent: RwSignal<Page>,
     pub origin: RwSignal<Page>,
     pub slot: RwSignal<Option<usize>>,
     pub editing: RwSignal<Option<usize>>,
@@ -49,6 +50,7 @@ impl<R: Repository> Vm<R> {
             error: RwSignal::new(""),
             message: RwSignal::new(""),
             draft: RwSignal::new(Plan::default()),
+            plan_parent: RwSignal::new(Page::Plans),
             origin: RwSignal::new(Page::Editor),
             slot: RwSignal::new(None),
             editing: RwSignal::new(None),
@@ -76,6 +78,12 @@ impl<R: Repository> Vm<R> {
     }
 
     pub fn plan(self, p: Plan, page: Page) {
+        match self.page.get_untracked() {
+            Page::Home if page == Page::Preview => self.plan_parent.set(Page::Home),
+            Page::Home | Page::Plans | Page::Session => self.plan_parent.set(Page::Plans),
+            Page::Preview if p.id.is_empty() => self.plan_parent.set(Page::Plans),
+            _ => (),
+        }
         self.draft.set(p);
         self.go(page)
     }
