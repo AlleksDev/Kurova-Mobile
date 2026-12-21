@@ -76,7 +76,11 @@ fn upcoming<R: Repository>(vm: Vm<R>, b: &Book, today: usize) -> AnyView {
                 <button class="primary" on:click=move |_|vm.go(Page::Session)>{icon("Play")}"Continuar sesión"</button>
             </article>}.into_any();
     }
-    let Some(initial) = suggested_plan(&b.plans, today) else {
+    let chosen = vm.home_choice.with_untracked(|id| {
+        id.as_ref()
+            .and_then(|key| b.plans.iter().position(|p| &p.id == key))
+    });
+    let Some(initial) = chosen.or_else(|| suggested_plan(&b.plans, today)) else {
         return view!{
             <article class="up-next">
                 <div class="eyebrow">{icon("CalendarDays")}"Sin rutinas guardadas"</div>
@@ -87,7 +91,16 @@ fn upcoming<R: Repository>(vm: Vm<R>, b: &Book, today: usize) -> AnyView {
         }.into_any();
     };
     let selected = RwSignal::new(initial);
-    let count = b.plans.len();
+    let choose = move |ev| {
+        if let Ok(i) = event_target_value(&ev).parse::<usize>()
+            && let Some(id) = vm
+                .book
+                .with_untracked(|book| book.plans.get(i).map(|p| p.id.clone()))
+        {
+            vm.home_choice.set(Some(id));
+            selected.set(i);
+        }
+    };
     view!{
         <article class="up-next">
             <div class="next-head" class:single=b.plans.len()==1>
@@ -98,23 +111,25 @@ fn upcoming<R: Repository>(vm: Vm<R>, b: &Book, today: usize) -> AnyView {
                     Some(n)=>format!("Próxima sesión · {}",DAYS[(today+n)%7]),
                 })}</div>
                 {(b.plans.len()>1).then(||view!{<label class="swap-plan">"Cambiar"{icon("ChevronDown")}
-                    <select aria-label="Elegir rutina" on:change=move|ev|{if let Ok(i)=event_target_value(&ev).parse::<usize>() && i<count{selected.set(i)}}>
+                    <select aria-label="Elegir rutina" on:change=choose>
                         {b.plans.iter().enumerate().map(|(i,p)|view!{<option value=i.to_string() selected=i==initial>{format!("{} · {}",p.title(),schedule(p))}</option>}).collect_view()}
                     </select>
                 </label>})}
             </div>
             {move||{
-                let plan=vm.book.with_untracked(|b|b.plans[selected.get()].clone());
-                let p=&plan;
                 let index=selected.get();
+                let plan=vm.book.with_untracked(|b|b.plans[index].clone());
+                let p=&plan;
                 let id=p.id.clone();
+                let title=p.title();
+                let illustration=p.items.first().map(|t|pose(&t.exercise));
                 let n=p.items.len();
                 let count=p.sets_per_session();
-                view!{<button class="next-body" on:click=move |_|vm.plan(vm.book.with_untracked(|b|b.plans[index].clone()),Page::Preview)>
-                    <span><b>{p.title()}</b>
+                view!{<button class="next-body" on:click=move |_|vm.plan(plan.clone(),Page::Preview)>
+                    <span><b>{title}</b>
                     <small>{format!("{n} {} · {count} {}",if n==1{"ejercicio"}else{"ejercicios"},if count==1{"serie"}else{"series"})}</small>
                     <span class="see-plan">"Ver rutina"{icon("ChevronRight")}</span></span>
-                    {p.items.first().map(|t|pose(&t.exercise))}
+                    {illustration}
                 </button>
                 <button class="primary" disabled=move||vm.busy.get() on:click=move |_|vm.run(Action::Begin(id.clone()))>{icon("Play")}"Iniciar rutina"</button>}
             }}

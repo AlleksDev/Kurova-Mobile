@@ -22,6 +22,7 @@ pub struct Vm<R: Repository> {
     pub message: RwSignal<&'static str>,
     pub draft: RwSignal<Plan>,
     pub plan_parent: RwSignal<Page>,
+    pub home_choice: RwSignal<Option<String>>,
     pub origin: RwSignal<Page>,
     pub slot: RwSignal<Option<usize>>,
     pub editing: RwSignal<Option<usize>>,
@@ -51,6 +52,7 @@ impl<R: Repository> Vm<R> {
             message: RwSignal::new(""),
             draft: RwSignal::new(Plan::default()),
             plan_parent: RwSignal::new(Page::Plans),
+            home_choice: RwSignal::new(None),
             origin: RwSignal::new(Page::Editor),
             slot: RwSignal::new(None),
             editing: RwSignal::new(None),
@@ -73,6 +75,12 @@ impl<R: Repository> Vm<R> {
         self.message.set("");
         self.history_page.set(0);
         self.weeks_ago.set(0);
+        if matches!(
+            page,
+            Page::History | Page::Plans | Page::Session | Page::Profile
+        ) {
+            self.home_choice.set(None);
+        }
         self.page.set(page);
         window().scroll_to_with_x_and_y(0., 0.);
     }

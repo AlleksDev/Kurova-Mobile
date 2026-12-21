@@ -508,3 +508,12 @@ nav button[aria-current=page]:before{content:"";width:27px;height:3px;transform:
 .weekly-goal progress{margin:10px 0 4px;height:5px}
 .weekly-goal small{margin-top:6px}
 @media(max-width:365px){.identity .person{gap:8px}.avatar{width:43px;height:43px}.weekly-goal>div{font-size:.8rem}}
+
+@media(min-width:960px) and (max-height:700px){
+ .dashboard .results .plot{height:158px}
+ .results .report+.line{margin-top:10px}
+}
+@media(min-width:960px){
+ .dashboard.populated .results{min-width:0}
+ main:has(.dashboard.populated) nav{width:min(968px,calc(100% - 2 * var(--gutter)))}
+}
