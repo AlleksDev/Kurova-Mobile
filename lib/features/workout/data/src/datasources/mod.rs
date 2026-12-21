@@ -23,6 +23,7 @@ struct Settings {
     notes: std::collections::BTreeMap<String, String>,
     routine: Vec<String>,
     alias: String,
+    weekly_goal: u8,
     gym: String,
     rest: u16,
     rest_end: i64,
@@ -76,6 +77,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
         dark: saved.dark,
         notes: saved.notes,
         alias: saved.alias,
+        weekly_goal: saved.weekly_goal,
         gym: saved.gym,
         rest: saved.rest,
         rest_end: saved.rest_end,
@@ -155,6 +157,7 @@ pub fn journal(path: &Path, key: &str, request: &str) -> Result<String> {
             dark: book.dark,
             notes: book.notes.clone(),
             alias: book.alias.clone(),
+            weekly_goal: book.weekly_goal,
             gym: book.gym.clone(),
             rest: book.rest,
             rest_end: book.rest_end,
@@ -281,10 +284,11 @@ fn plan_roundtrip() {
     assert!(started.rest_end > 0);
     send(7, Action::Note("Sentadilla".into(), "Banco 2".into()));
     send(8, Action::Finish);
-    send(9, Action::Alias("  Eva  ".into()));
+    send(9, Action::EditProfile("  Eva  ".into(), 4));
     let b = send(0, Action::Load);
     assert_eq!(b.dark, Some(true));
     assert_eq!(b.alias, "Eva");
+    assert_eq!(b.weekly_goal, 4);
     assert_eq!(b.notes["Sentadilla"], "Banco 2");
     assert_eq!(b.rest_end, 0);
     assert_eq!(b.plans[0].days, 2);
@@ -295,4 +299,17 @@ fn plan_roundtrip() {
     assert_eq!(b.sessions[0].sets.len(), 3);
     assert_eq!(b.sessions[0].routine.as_deref(), Some("Pierna"));
     std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn previous_settings_need_no_invented_dates_or_targets() {
+    let settings: Settings = serde_json::from_str(
+        r#"{"plans":[{"id":"legacy","name":"A","days":1,"items":[]}],"alias":"Eva"}"#,
+    )
+    .unwrap();
+    assert_eq!(settings.weekly_goal, 0);
+    let plan: Plan = settings.plans.into_iter().next().unwrap().into();
+    assert_eq!(plan.id, "legacy");
+    assert_eq!((plan.created_ms, plan.updated_ms), (None, None));
+    assert!(plan.description.is_empty() && plan.goal.is_empty());
 }

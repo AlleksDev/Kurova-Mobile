@@ -144,7 +144,10 @@ pub fn apply(
                 }
             }
         }
-        Action::Alias(name) if name.chars().count() <= 30 && !name.contains(char::is_control) => {
+        Action::EditProfile(name, goal)
+            if goal <= 7 && name.chars().count() <= 30 && !name.contains(char::is_control) =>
+        {
+            book.weekly_goal = goal;
             book.alias = name.trim().into()
         }
         Action::Gym(name) if name.chars().count() <= 80 && !name.contains(char::is_control) => {
@@ -332,4 +335,39 @@ fn planned_volume_and_independent_copies() {
     assert_eq!(b.plans[1].weekly_sets(), Some(3));
     assert_eq!(b.plans[1].created_ms, Some(234));
     assert_eq!(b.plans[1].updated_ms, Some(345));
+}
+
+#[test]
+fn profile_goal_is_optional_and_cannot_exceed_a_week() {
+    let mut b = Book::default();
+    assert_eq!(b.weekly_goal, 0);
+    apply(
+        &mut b,
+        0,
+        Action::EditProfile("Alex".into(), 7),
+        1,
+        String::new,
+    )
+    .unwrap();
+    assert!(
+        apply(
+            &mut b,
+            1,
+            Action::EditProfile("Other".into(), 8),
+            2,
+            String::new
+        )
+        .is_err()
+    );
+    assert_eq!(b.alias, "Alex");
+    assert_eq!(b.weekly_goal, 7);
+    apply(
+        &mut b,
+        1,
+        Action::EditProfile(String::new(), 0),
+        3,
+        String::new,
+    )
+    .unwrap();
+    assert_eq!(b.weekly_goal, 0);
 }

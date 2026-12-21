@@ -22,6 +22,8 @@ pub struct Book {
     pub login_available: bool,
     pub routine: Vec<String>,
     pub alias: String,
+    /// Distinct active days per week. Zero means no target.
+    pub weekly_goal: u8,
     pub gym: String,
     pub rest: u16,
     pub rest_end: i64,
@@ -65,7 +67,7 @@ pub enum Action {
     Correct(usize, Set),
     Remove(usize),
     Cancel,
-    Alias(String),
+    EditProfile(String, u8),
     Gym(String),
     Pause,
     Resume,

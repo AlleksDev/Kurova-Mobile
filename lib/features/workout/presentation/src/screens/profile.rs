@@ -2,20 +2,31 @@ use super::*;
 use crate::state::activity::{Activity, local_day, local_midnight, monday};
 use js_sys::wasm_bindgen::JsCast;
 
-pub(super) fn alias_setting<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use<R> {
+fn edit_profile<R: Repository>(
+    vm: Vm<R>,
+    b: &Book,
+    editing: RwSignal<bool>,
+) -> impl IntoView + use<R> {
     let current = b.alias.clone();
+    let original = b.weekly_goal;
     let name = RwSignal::new(current.clone());
+    let goal = RwSignal::new(original);
+    let unchanged = Memo::new(move |_| name.get().trim() == current && goal.get() == original);
     view! {
-        <label for="alias">{icon("UserRound")}"Nombre del perfil (opcional)"</label>
-        <form class="inline" on:submit=move|e|{
+        <form class="edit-local" hidden=move||!editing.get() on:submit=move|e|{
             e.prevent_default();
-            vm.run(Action::Alias(name.get_untracked()))
+            if !unchanged.get_untracked(){vm.run(Action::EditProfile(name.get_untracked(),goal.get_untracked()))}
         }>
-          <input id="alias" placeholder="¿Cómo te llamamos?" maxlength="30" autocomplete="nickname"
-            prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/>
-          <button aria-label="Guardar nombre" disabled=move||vm.busy.get()||name.get().trim()==current>{icon("Check")}</button>
+            <label>"Nombre del perfil (opcional)"<input id="alias" placeholder="¿Cómo te llamamos?" maxlength="30" autocomplete="nickname"
+                prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label>
+            <label>"Meta semanal"<span class="select">
+                <select aria-label="Meta semanal" on:change=move|e|{if let Ok(n)=event_target_value(&e).parse::<u8>(){goal.set(n)}}>
+                    {(0u8..=7).map(|n|view!{<option value=n.to_string() selected=n==original>{if n==0{"Sin meta".to_owned()}else{days_text(n as usize)}}</option>}).collect_view()}
+                </select>{icon("ChevronDown")}
+            </span></label>
+            <p>"Cada día con al menos una sesión terminada cuenta una vez, de lunes a domingo. Solo en este dispositivo."</p>
+            <button type="submit" class="primary" disabled=move||vm.busy.get()||unchanged.get()>{icon("Check")}"Guardar perfil"</button>
         </form>
-        <p>"Personaliza tu saludo en este dispositivo."</p>
     }
 }
 
@@ -203,6 +214,9 @@ pub(super) fn profile<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use
         ("Target", "Rutinas guardadas", b.plans.len().to_string()),
     ];
     let auto = b.auto;
+    let days = stats.days.range(monday(today)..=today).count();
+    let goal = usize::from(b.weekly_goal);
+    let editing = RwSignal::new(false);
     view! {
         <article class="identity">
             <div class="person">
@@ -210,8 +224,15 @@ pub(super) fn profile<R: Repository>(vm: Vm<R>, b: &Book) -> impl IntoView + use
                 <div><h2>{name}</h2>
                     <small>{if b.gym.is_empty(){if connected{"Cuenta conectada".to_owned()}else{"En este dispositivo".to_owned()}}else{b.gym.clone()}}</small>
                 </div>
+                <button class="link edit-profile" aria-label="Editar perfil" aria-expanded=move||editing.get().to_string() on:click=move |_|editing.update(|open|*open=!*open)>{icon("Pencil")}</button>
             </div>
+            {edit_profile(vm,b,editing)}
             <div class="profile-totals">{summary.map(|(value,title)|view!{<div><b>{value}</b><small>{title}</small></div>})}</div>
+            {(goal>0).then(||view!{<div class="weekly-goal">
+                <div>{icon("Target")}<b>"Meta semanal"</b><span>{format!("{days} de {goal} {}",if goal==1{"día"}else{"días"})}</span></div>
+                <progress aria-label="Días activos esta semana" max=goal value=days.min(goal)></progress>
+                {(days>=goal).then(||view!{<small>"Meta cumplida esta semana"</small>})}
+            </div>})}
         </article>
         {calendar(vm,stats,today)}
         <h2>"Balance total"</h2>

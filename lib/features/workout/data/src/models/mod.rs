@@ -44,7 +44,7 @@ pub enum Request {
     Correct(usize, Row),
     Remove(usize),
     Cancel,
-    Alias(String),
+    EditProfile(String, u8),
     Gym(String),
     Pause,
     Resume,
@@ -76,7 +76,7 @@ impl From<Request> for Action {
             Request::Remove(v) => Self::Remove(v),
             Request::Cancel => Self::Cancel,
             Request::Correct(i, r) => Self::Correct(i, r.into()),
-            Request::Alias(v) => Self::Alias(v),
+            Request::EditProfile(v, g) => Self::EditProfile(v, g),
             Request::Gym(v) => Self::Gym(v),
             Request::Pause => Self::Pause,
             Request::Resume => Self::Resume,
@@ -110,7 +110,7 @@ impl From<Action> for Request {
             Action::Remove(v) => Self::Remove(v),
             Action::Cancel => Self::Cancel,
             Action::Correct(i, r) => Self::Correct(i, (&r).into()),
-            Action::Alias(v) => Self::Alias(v),
+            Action::EditProfile(v, g) => Self::EditProfile(v, g),
             Action::Gym(v) => Self::Gym(v),
             Action::Pause => Self::Pause,
             Action::Resume => Self::Resume,
@@ -175,6 +175,8 @@ pub struct Snapshot {
     #[serde(default)]
     pub alias: String,
     #[serde(default)]
+    pub weekly_goal: u8,
+    #[serde(default)]
     pub gym: String,
     #[serde(default)]
     pub rest: u16,
@@ -201,6 +203,7 @@ impl From<Snapshot> for Book {
             login_available: s.login_available,
             routine: s.routine,
             alias: s.alias,
+            weekly_goal: s.weekly_goal,
             gym: s.gym,
             rest: s.rest,
             rest_end: s.rest_end,
@@ -225,6 +228,7 @@ pub fn encode(b: &Book) -> Result<String> {
         notes: b.notes.clone(),
         routine: b.routine.clone(),
         alias: b.alias.clone(),
+        weekly_goal: b.weekly_goal,
         gym: b.gym.clone(),
         rest: b.rest,
         rest_end: b.rest_end,
